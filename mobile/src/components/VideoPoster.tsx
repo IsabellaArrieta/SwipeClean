@@ -4,9 +4,11 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 
 import { cachedPoster, getPoster } from '@/lib/videoThumb';
+import { useTheme } from '@/theme/ThemeContext';
 
 // Frame estático de un video (para la carta de atrás mientras se desliza).
 export function VideoPoster({ uri }: { uri: string }) {
+  const { colors } = useTheme();
   const [poster, setPoster] = useState<string | null>(() => cachedPoster(uri) ?? null);
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function VideoPoster({ uri }: { uri: string }) {
     <View style={styles.fill}>
       {/* Mismo fondo que VideoCard: la carta nunca queda vacía mientras se
           genera la miniatura. */}
-      <View style={styles.backdrop} />
+      <View style={[styles.backdrop, { backgroundColor: colors.background }]} />
       {poster ? (
         // Solo el fondo desenfocado, igual que lo que enseña VideoCard antes de
         // arrancar: con la copia nítida encima, al pasar esta carta al frente se
@@ -52,7 +54,7 @@ export function VideoPoster({ uri }: { uri: string }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, width: '100%' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: '#1E1B2E' },
+  backdrop: StyleSheet.absoluteFillObject,
   blurBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

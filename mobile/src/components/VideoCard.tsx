@@ -4,12 +4,21 @@ import Slider from '@react-native-community/slider';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { cachedPoster, getPoster } from '@/lib/videoThumb';
+import { useTheme } from '@/theme/ThemeContext';
 
 // Cuánto hay que quedarse en una tarjeta para que su video se cargue.
 const DWELL_MS = 150;
+// Cuánto se espera antes de admitir que el video se está demorando. Si demora,
+// es preferible ver el desenfoque con su ruedita que un corte.
+const SPINNER_AFTER_MS = 400;
 
 // La tarjeta de video: miniatura desenfocada siempre, y encima el video una vez
 // que te quedaste un momento mirándola.
@@ -20,11 +29,20 @@ const DWELL_MS = 150;
 // ahí venían todos los parpadeos. Ahora cada video tiene su propio player, que
 // nace y muere con él, igual que una foto estrena su propia vista.
 export function VideoCard({ uri }: { uri: string }) {
+  const { colors } = useTheme();
   // El póster se deriva de la uri en el propio render, no es estado: si fuera
   // estado, al cambiar de video quedaría pintado el desenfoque del anterior
   // hasta que un efecto lo actualizara.
   const [generated, setGenerated] = useState<{ uri: string; poster: string | null } | null>(null);
   const poster = cachedPoster(uri) ?? (generated?.uri === uri ? generated.poster : null);
+
+  // Mientras la miniatura del video nuevo no esté lista se sigue mostrando la
+  // anterior, desenfocada. Antes en ese hueco se veía el fondo liso, que al ser
+  // oscuro se leía como un parpadeo negro. Un desenfoque que se queda un
+  // instante de más no se nota; un rectángulo de color sí.
+  const lastPoster = useRef<string | null>(null);
+  if (poster) lastPoster.current = poster;
+  const shownPoster = poster ?? lastPoster.current;
 
   // Se guarda PARA CUÁL uri se armó, no un booleano: así al cambiar de video la
   // condición ya es falsa en el primer render, sin esperar a ningún efecto.
@@ -53,16 +71,17 @@ export function VideoCard({ uri }: { uri: string }) {
 
   return (
     <View style={styles.fill}>
-      {/* La tarjeta SIEMPRE tiene fondo. Si la miniatura todavía no existe, sin
-          esto no se pinta nada y se ve un hueco blanco al cambiar de video. */}
-      <View style={styles.backdrop} />
+      {/* La tarjeta SIEMPRE tiene fondo, para que no haya un hueco vacío. Va en
+          el tono del fondo de la app, no en un color oscuro: si llega a verse,
+          se confunde con la pantalla en vez de leerse como un parpadeo. */}
+      <View style={[styles.backdrop, { backgroundColor: colors.background }]} />
 
       {/* Fondo desenfocado para que un video horizontal no quede recortado ni
           deje bandas negras. Sin transición (fundía desde la miniatura anterior)
           y sin recyclingKey (limpiaba la vista y dejaba un parpadeo en blanco). */}
-      {poster && (
+      {shownPoster && (
         <Image
-          source={{ uri: poster }}
+          source={{ uri: shownPoster }}
           style={styles.poster}
           contentFit="cover"
           blurRadius={90}
@@ -90,14 +109,25 @@ function VideoLayer({ uri }: { uri: string }) {
   });
 
   const [shown, setShown] = useState(false);
+  // La rueda de carga solo si el video se está demorando de verdad. Mostrarla
+  // siempre hacía que apareciera y desapareciera en un suspiro: eso era el
+  // parpadeo, no el video.
+  const [slow, setSlow] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(true);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
   const scrubbing = useRef(false);
 
-  const opacity = useSharedValue(0);
-  const animStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const video = useSharedValue(0);
+  const videoStyle = useAnimatedStyle(() => ({ opacity: video.value }));
+  const controls = useSharedValue(0);
+  const controlsStyle = useAnimatedStyle(() => ({ opacity: controls.value }));
+
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), SPINNER_AFTER_MS);
+    return () => clearTimeout(t);
+  }, []);
 
   // Solo para mover el slider y el reloj; que el video aparezca no depende de
   // este timer.
@@ -125,38 +155,59 @@ function VideoLayer({ uri }: { uri: string }) {
 
   return (
     <>
-      <Animated.View style={[styles.fill, animStyle]} pointerEvents="none">
+      {/* `styles.hidden` es la clave: la opacidad 0 es un valor estático del
+          estilo, no algo que Reanimated tenga que alcanzar a aplicar en el
+          primer cuadro. Aunque el animador llegue tarde, la vista ya nace
+          invisible y nunca se ve el TextureView en negro. El estilo animado va
+          último, así que cuando sube a 1 manda él. */}
+      <Animated.View style={[styles.fill, styles.hidden, videoStyle]} pointerEvents="none">
         <VideoView
           player={player}
-          style={styles.fill}
+          // Fondo transparente: si el video no llena la tarjeta, lo que se ve
+          // en los bordes es el desenfoque de abajo y no un marco negro.
+          style={[styles.fill, styles.clear]}
           contentFit="contain"
           nativeControls={false}
+          // ESTO era el parpadeo negro al arrancar: ExoPlayer tapa su superficie
+          // con una vista negra hasta que llega el primer frame. Apagándola, la
+          // superficie se queda transparente y abajo sigue el desenfoque.
+          useExoShutter={false}
           // Por defecto Android usa un SurfaceView, que el sistema compone en su
-          // propia capa: ignora la opacidad del contenedor y antes del primer
-          // frame es un hueco negro. El TextureView es una vista normal del
-          // árbol, así que el fundido sí funciona.
+          // propia capa e ignora la opacidad del contenedor. El TextureView es
+          // una vista normal del árbol, así que sí se deja desvanecer.
           surfaceType="textureView"
           // El aviso nativo de que el primer frame ya está en pantalla. Antes
           // esto se adivinaba con un timer, que era una carrera contra el
           // repintado.
+          // Un par de cuadros de margen: el aviso llega en el borde exacto en
+          // que el frame se compone, y arrancar el fundido justo ahí deja ver
+          // la superficie todavía sin pintar.
           onFirstFrameRender={() => {
-            setShown(true);
-            opacity.value = withTiming(1, { duration: 160 });
+            setTimeout(() => {
+              setShown(true);
+              video.value = withTiming(1, { duration: 180 });
+              controls.value = withTiming(1, { duration: 180 });
+            }, 50);
           }}
         />
       </Animated.View>
 
-      {shown ? (
+      {!shown && slow && (
+        <Animated.View entering={FadeIn.duration(200)} style={styles.playBtn}>
+          <ActivityIndicator color="#fff" />
+        </Animated.View>
+      )}
+
+      {/* Los controles entran con el mismo fundido del video, no de golpe. */}
+      <Animated.View
+        style={[StyleSheet.absoluteFill, controlsStyle]}
+        // Invisibles todavía: no deben recibir toques.
+        pointerEvents={shown ? 'box-none' : 'none'}
+      >
         <Pressable style={styles.playBtn} onPress={togglePlay}>
           <Ionicons name={playing ? 'pause' : 'play'} size={28} color="#fff" />
         </Pressable>
-      ) : (
-        <View style={styles.playBtn}>
-          <ActivityIndicator color="#fff" />
-        </View>
-      )}
 
-      {shown && (
         <View style={styles.bottom}>
           <Slider
             style={styles.slider}
@@ -182,7 +233,7 @@ function VideoLayer({ uri }: { uri: string }) {
             </Pressable>
           </View>
         </View>
-      )}
+      </Animated.View>
     </>
   );
 }
@@ -194,7 +245,9 @@ function fmt(s: number) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, width: '100%' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: '#1E1B2E' },
+  backdrop: StyleSheet.absoluteFillObject,
+  hidden: { opacity: 0 },
+  clear: { backgroundColor: 'transparent' },
   poster: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   playBtn: {
     position: 'absolute',
