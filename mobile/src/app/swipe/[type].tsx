@@ -26,7 +26,7 @@ export default function SwipeScreen() {
   const [ready, setReady] = useState(false);
   const cardRef = useRef<SwipeCardHandle>(null);
   const {
-    loading,
+    loading: rawLoading,
     queue,
     index,
     total,
@@ -40,20 +40,34 @@ export default function SwipeScreen() {
     undo,
   } = useSwipeStore();
 
+  // El store es compartido entre Fotos y Videos. Hasta que no cargue el tipo
+  // que toca, la cola todavía es la del otro: si la usáramos, VideoCard se
+  // montaría con un JPEG (miniaturas que no se pueden generar, y el player
+  // reventando con "shared object already released").
+  const storeKind = useSwipeStore((s) => s.kind);
+  const synced = storeKind === kind;
+  const loading = rawLoading || !synced;
+
   const reload = useCallback(() => load(kind), [load, kind]);
 
   useEffect(() => {
     ensurePermission().finally(() => setReady(true));
   }, []);
 
+  // Al volver a entrar al mismo tipo la cola ya está en el store: recargar
+  // otra vez solo hacía esperar de nuevo por lo mismo. "Saltar aquí" y
+  // "Empezar de nuevo" llaman a load() por su cuenta, así que no se pierden.
   useEffect(() => {
-    if (ready) reload();
-  }, [ready, reload]);
+    if (!ready) return;
+    const s = useSwipeStore.getState();
+    if (s.kind !== kind || s.queue.length === 0) reload();
+  }, [ready, reload, kind]);
 
   const onBack = useCallback(() => router.back(), [router]);
 
   // Precarga lo que sigue para que aparezca al instante al deslizar.
   useEffect(() => {
+    if (!synced) return;
     const upcoming = queue.slice(index + 1, index + 4);
     if (kind === 'photo') {
       Image.prefetch(
@@ -61,14 +75,21 @@ export default function SwipeScreen() {
         { cachePolicy: 'memory-disk' },
       );
     } else {
-      upcoming.forEach((m) => getPoster(m.uri));
+      // Además de generar la miniatura, la dejamos decodificada en memoria: si
+      // no, al pasar la carta al frente había que decodificarla ahí mismo y se
+      // veía el hueco entre un desenfoque y el siguiente.
+      upcoming.forEach((m) =>
+        getPoster(m.uri).then((p) => {
+          if (p) Image.prefetch(p, { cachePolicy: 'memory-disk' });
+        }),
+      );
     }
-  }, [queue, index, kind]);
+  }, [queue, index, kind, synced]);
 
-  const waitingMore = index >= queue.length && (hasMore || loadingMore);
-  const done = !loading && index >= queue.length && !hasMore && !loadingMore;
-  const current = queue[index];
-  const next = queue[index + 1];
+  const waitingMore = synced && index >= queue.length && (hasMore || loadingMore);
+  const done = synced && !loading && index >= queue.length && !hasMore && !loadingMore;
+  const current = synced ? queue[index] : undefined;
+  const next = synced ? queue[index + 1] : undefined;
   const progress = total === 0 ? 0 : reviewed / total;
 
   // La foto se ve completa (sin recortar) sobre un fondo desenfocado de sí
@@ -139,9 +160,9 @@ export default function SwipeScreen() {
         </View>
 
         <View style={styles.cardArea}>
-          {loading || waitingMore ? (
+          {loading || waitingMore || (!done && !current) ? (
             <ActivityIndicator color={colors.primary} />
-          ) : done ? (
+          ) : done || !current ? (
             <Text style={[styles.title, { color: colors.onSurface, textAlign: 'center' }]}>
               {total === 0
                 ? `No hay ${label.toLowerCase()} para revisar`

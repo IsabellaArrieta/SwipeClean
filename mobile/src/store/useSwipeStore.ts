@@ -18,6 +18,10 @@ type SwipeState = {
   history: Action[];
   kind: MediaKind;
   cursor?: string;
+  // Filtro de fecha con el que se abrió la cola. El cursor de expo-media-library
+  // solo vale dentro de la MISMA consulta, así que hay que repetirlo en cada
+  // página o la siguiente sale de otra posición de la galería.
+  before?: number;
   hasMore: boolean;
   loadingMore: boolean;
   trashed: Set<string>;
@@ -79,6 +83,7 @@ export const useSwipeStore = create<SwipeState>((set, get) => ({
       reviewed,
       history: [],
       cursor: page.cursor,
+      before,
       hasMore: page.hasMore,
       loadingMore: false,
       trashed,
@@ -89,7 +94,7 @@ export const useSwipeStore = create<SwipeState>((set, get) => ({
     const s = get();
     if (s.loadingMore || !s.hasMore || s.queue.length - s.index > LOAD_AHEAD) return;
     set({ loadingMore: true });
-    const page = await queryMediaPage(s.kind, { after: s.cursor, first: PAGE });
+    const page = await queryMediaPage(s.kind, { after: s.cursor, before: s.before, first: PAGE });
     const cur = get();
     const seen = new Set(cur.queue.map((q) => q.id));
     const fresh = page.items.filter((m) => !cur.trashed.has(m.id) && !seen.has(m.id));

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +12,7 @@ import { Glass } from '@/components/Glass';
 import { BeatingHeart } from '@/components/BeatingHeart';
 import { useTheme } from '@/theme/ThemeContext';
 import { getCheckpoint } from '@/lib/storage';
+import { BLOB_GLOW } from '@/components/blobAsset';
 import { Rose, Semantic, radius } from '@/theme/tokens';
 
 const GITHUB_USER = 'IsabellaArrieta';
@@ -63,10 +66,30 @@ export default function Info() {
 
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.glassWrap}>
-            {/* Halo difuso detrás del cristal */}
-            <View style={[styles.halo, { backgroundColor: Rose[600], opacity: isDark ? 0.22 : 0.3 }]} />
+            {/* Halo detrás del cristal. Con la tarjeta translúcida un View de
+                color deja ver su rectángulo, así que usamos el glow radial. */}
+            <Image
+              source={BLOB_GLOW}
+              tintColor={Rose[600]}
+              contentFit="fill"
+              style={[styles.halo, { opacity: isDark ? 0.5 : 0.6 }]}
+              pointerEvents="none"
+            />
 
-            <Glass style={styles.glass} tintColor={veil} borderColor={glassBorder} intensity={40}>
+            <Glass style={styles.glass} tintColor={veil} borderColor={glassBorder} intensity={0}>
+              {/* Brillo diagonal: un velo de color plano se ve como un cuadro
+                  pintado, el degradado es lo que lo hace parecer vidrio. */}
+              <LinearGradient
+                colors={
+                  isDark
+                    ? ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.02)', 'rgba(241,136,155,0.1)']
+                    : ['rgba(255,255,255,0.72)', 'rgba(255,255,255,0.18)', 'rgba(253,180,191,0.3)']
+                }
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+              />
               <View style={styles.madeRow}>
                 <Text style={[styles.made, { color: rose }]}>Made with</Text>
                 <BeatingHeart size={18} color={Rose[700]} />
@@ -156,14 +179,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: 24, gap: 18 },
   glassWrap: { position: 'relative' },
-  halo: {
-    position: 'absolute',
-    left: 18,
-    right: 18,
-    top: 22,
-    bottom: 2,
-    borderRadius: 40,
-  },
+  halo: { position: 'absolute', left: -20, right: -20, top: -14, bottom: -24 },
   glass: { padding: 22, gap: 10 },
   madeRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   made: { fontSize: 20, fontWeight: '800' },

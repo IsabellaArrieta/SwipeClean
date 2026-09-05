@@ -100,8 +100,10 @@ export default function Home() {
         <Glass
           style={styles.tabBar}
           radius={30}
-          intensity={16}
-          tintColor={isDark ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.06)'}
+          blur
+          intensity={38}
+          tintColor={isDark ? 'rgba(30,41,59,0.16)' : 'rgba(255,255,255,0.14)'}
+          borderColor={isDark ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.95)'}
         >
           <Tab icon="home" label="Inicio" active />
           <Tab icon="bar-chart" label="Estadísticas" onPress={() => router.push('/stats')} />
@@ -134,11 +136,13 @@ function OptionCard({
         style={styles.card}
         radius={radius.xl}
         intensity={0}
-        blur={false}
         tintColor={isDark ? 'rgba(30,41,59,0.34)' : 'rgba(255,255,255,0.34)'}
         borderColor={isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.9)'}
       >
-        <LinearGradient colors={grad} style={styles.cardIcon}>
+        <LinearGradient
+          colors={grad}
+          style={[styles.cardIcon, { boxShadow: `0 4px 24px ${grad[0]}A6` }]}
+        >
           <Ionicons name={icon} size={24} color="#fff" />
         </LinearGradient>
         <Text style={[styles.cardTitle, { color: colors.onSurface }]}>{title}</Text>

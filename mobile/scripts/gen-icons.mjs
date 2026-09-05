@@ -1,4 +1,7 @@
-// Genera los íconos de la app a partir de SVGs. Correr: node scripts/gen-icons.mjs
+// Genera los íconos de la app. Correr: node scripts/gen-icons.mjs
+//
+// Diseño "aurora": el mismo fondo lechoso con manchas de color que usa la app,
+// con una tarjeta de cristal y el check encima.
 import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -12,67 +15,70 @@ const out = (p) => {
 };
 
 const INDIGO = '#6366F1';
-const INDIGO_LIGHT = '#818CF8';
-const GREEN = '#10B981';
+const ROSE = '#f4788f';
+const VIOLET = '#7C6BF5';
+const AMBER = '#F59E0B';
+const CREAM = '#FFF7FA';
 
-// Tarjeta "swipe" + check. cx/cy = centro del lienzo, s = escala general.
-function glyph(cx, cy, s) {
-  return `
-    <g transform="translate(${cx} ${cy}) rotate(-14) scale(${s})">
-      <rect x="-150" y="-215" width="300" height="380" rx="46"
-            fill="#ffffff" opacity="0.22"/>
-      <g>
-        <rect x="-170" y="-190" width="340" height="430" rx="52" fill="#ffffff"/>
-        <clipPath id="card"><rect x="-170" y="-190" width="340" height="430" rx="52"/></clipPath>
-        <g clip-path="url(#card)">
-          <circle cx="60" cy="-90" r="46" fill="${INDIGO_LIGHT}"/>
-          <path d="M-170 150 L-40 20 L60 100 L170 -10 L170 240 L-170 240 Z" fill="${INDIGO}"/>
-        </g>
-      </g>
-      <circle cx="150" cy="200" r="78" fill="${GREEN}"/>
-      <path d="M120 200 l22 24 l44 -52" fill="none" stroke="#ffffff"
-            stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>`;
-}
+// Mancha radial suave, igual que las del fondo de la app.
+const blob = (id, color) => `
+  <radialGradient id="${id}" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="${color}" stop-opacity="0.95"/>
+    <stop offset="45%" stop-color="${color}" stop-opacity="0.45"/>
+    <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+  </radialGradient>`;
 
-const bg = `
+const defs = `
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="${INDIGO}"/>
-      <stop offset="1" stop-color="${INDIGO_LIGHT}"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${CREAM}"/>
+      <stop offset="55%" stop-color="#FBE9F2"/>
+      <stop offset="100%" stop-color="#F3D9E9"/>
     </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#g)"/>`;
+    ${blob('b1', ROSE)}${blob('b2', VIOLET)}${blob('b3', AMBER)}
+  </defs>`;
 
-const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
-  ${bg}
-  ${glyph(512, 512, 1.15)}
-</svg>`;
+const aurora = `
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="250" cy="220" r="340" fill="url(#b1)"/>
+  <circle cx="830" cy="320" r="310" fill="url(#b2)"/>
+  <circle cx="560" cy="890" r="330" fill="url(#b3)"/>`;
 
-// Foreground del adaptive icon de Android: glifo en la zona segura (~62% central), fondo transparente.
-const adaptive = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
-  ${glyph(512, 512, 0.78)}
-</svg>`;
+// Tarjeta de cristal + check. s = escala respecto al centro del lienzo.
+const glyph = (s) => `
+  <g transform="translate(512 512) scale(${s}) translate(-512 -512)">
+    <g transform="rotate(-10 512 512)">
+      <rect x="322" y="262" width="380" height="500" rx="56"
+            fill="rgba(255,255,255,0.5)" stroke="rgba(255,255,255,0.98)" stroke-width="9"/>
+      <path d="M420 520 l64 68 l124 -150" fill="none" stroke="${INDIGO}"
+            stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>`;
 
-// Splash / favicon: glifo sobre transparente.
-const mark = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-  ${glyph(256, 256, 0.62)}
-</svg>`;
+const svg = (inner, size = 1024) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">
+     ${defs}${inner}
+   </svg>`;
 
 const jobs = [
-  [icon, 'assets/images/icon.png', 1024],
-  [adaptive, 'assets/images/android-icon-foreground.png', 1024],
-  [mark, 'assets/images/splash-icon.png', 512],
-  [mark, 'assets/images/favicon.png', 196],
+  // Ícono completo.
+  [svg(aurora + glyph(1)), 'assets/images/icon.png', 1024],
+  // Foreground del adaptive icon: solo el glifo en la zona segura (~66%
+  // central), porque Android recorta los bordes con la máscara del sistema.
+  [svg(glyph(0.66)), 'assets/images/android-icon-foreground.png', 1024],
+  // Splash y favicon: el glifo sobre transparente.
+  [svg(glyph(0.62), 512), 'assets/images/splash-icon.png', 512],
+  [svg(glyph(0.62), 512), 'assets/images/favicon.png', 196],
 ];
 
-for (const [svg, path, size] of jobs) {
-  await sharp(Buffer.from(svg)).resize(size, size).png().toFile(out(path));
+for (const [markup, path, size] of jobs) {
+  await sharp(Buffer.from(markup)).resize(size, size).png().toFile(out(path));
   console.log('✓', path);
 }
 
-// Fondo sólido para el adaptive icon.
-await sharp({ create: { width: 1024, height: 1024, channels: 4, background: INDIGO } })
+// Fondo del adaptive icon: la aurora sin el glifo, que el sistema recorta.
+await sharp(Buffer.from(svg(aurora)))
+  .resize(1024, 1024)
   .png()
   .toFile(out('assets/images/android-icon-background.png'));
 console.log('✓ assets/images/android-icon-background.png');

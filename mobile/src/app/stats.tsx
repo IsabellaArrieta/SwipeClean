@@ -147,8 +147,8 @@ function Tile({
     <Glass
       style={styles.tile}
       radius={radius.lg}
-      intensity={12}
-      tintColor={isDark ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.05)'}
+      intensity={0}
+      tintColor={isDark ? 'rgba(30,41,59,0.5)' : 'rgba(255,255,255,0.46)'}
     >
       <Ionicons name={icon} size={18} color={color} />
       <Text style={[styles.tileValue, { color: colors.onSurface }]}>{value}</Text>
@@ -163,8 +163,8 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
     <Glass
       style={styles.card}
       radius={radius.xl}
-      intensity={12}
-      tintColor={isDark ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.05)'}
+      intensity={0}
+      tintColor={isDark ? 'rgba(30,41,59,0.5)' : 'rgba(255,255,255,0.46)'}
     >
       <Text style={[styles.cardTitle, { color: colors.onSurface }]}>{title}</Text>
       {children}

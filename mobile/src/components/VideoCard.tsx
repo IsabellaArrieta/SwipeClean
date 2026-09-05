@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { Image } from 'expo-image';
@@ -15,7 +15,9 @@ export function VideoCard({ uri }: { uri: string }) {
   const player = useVideoPlayer(null, (p) => {
     p.loop = true;
     p.muted = true;
-    p.bufferOptions = { minBufferForPlayback: 0.5, preferredForwardBufferDuration: 5 };
+    // Arrancar cuanto antes: pedimos el mínimo de buffer y no adelantamos
+    // mucho, así el poster se cambia por el video casi de inmediato.
+    p.bufferOptions = { minBufferForPlayback: 0, preferredForwardBufferDuration: 2 };
   });
 
   const [playing, setPlaying] = useState(true);
@@ -24,31 +26,44 @@ export function VideoCard({ uri }: { uri: string }) {
   const [dur, setDur] = useState(0);
   const [buffering, setBuffering] = useState(true);
   const [started, setStarted] = useState(false);
-  const [poster, setPoster] = useState<string | null>(() => cachedPoster(uri) ?? null);
+  // El póster se deriva de la uri en el propio render, no es estado: si fuera
+  // estado, al cambiar de video quedaría pintado el desenfoque del anterior
+  // hasta que un efecto lo actualizara (eso era el parpadeo).
+  const [generated, setGenerated] = useState<{ uri: string; poster: string | null } | null>(null);
+  const poster = cachedPoster(uri) ?? (generated?.uri === uri ? generated.poster : null);
+
   const scrubbing = useRef(false);
   const startedRef = useRef(false);
+  const timedOut = useRef(false);
+  const posterReady = useRef(false);
+  // El video no se revela sin fondo puesto; el timeout es la red de seguridad.
+  posterReady.current = poster !== null || timedOut.current;
   const videoOpacity = useSharedValue(0);
   const videoAnimStyle = useAnimatedStyle(() => ({ opacity: videoOpacity.value }));
 
-  useEffect(() => {
-    const cached = cachedPoster(uri);
-    if (cached !== undefined) {
-      setPoster(cached);
-      return;
-    }
-    // Limpiamos primero: si no, se sigue viendo el frame del video anterior
-    // hasta que termine de generarse el nuevo.
+  // Si la carta de atrás ya generó la miniatura, arriba se toma de la caché sin
+  // esperar; esto es solo para cuando no alcanzó a estar lista.
+  useLayoutEffect(() => {
+    timedOut.current = false;
+    if (cachedPoster(uri)) return;
+
     let alive = true;
-    setPoster(null);
+    const timeout = setTimeout(() => {
+      timedOut.current = true;
+    }, 1200);
     getPoster(uri).then((p) => {
-      if (alive) setPoster(p);
+      if (alive) setGenerated({ uri, poster: p });
     });
     return () => {
       alive = false;
+      clearTimeout(timeout);
     };
   }, [uri]);
 
-  useEffect(() => {
+  // useLayoutEffect y no useEffect: hay que apagar la opacidad ANTES de pintar,
+  // si no alcanza a verse un cuadro del video anterior en la superficie que se
+  // reutiliza.
+  useLayoutEffect(() => {
     let cancelled = false;
     setStarted(false);
     setBuffering(true);
@@ -72,10 +87,19 @@ export function VideoCard({ uri }: { uri: string }) {
     const id = setInterval(() => {
       try {
         setBuffering(player.status === 'loading');
-        if (player.status === 'readyToPlay' && (player.currentTime || 0) > 0.05 && !startedRef.current) {
+        // El video entra solo cuando el fondo desenfocado ya está puesto y la
+        // reproducción avanzó un poco. Sin la primera condición el video suele
+        // ganarle a la miniatura y se ve el cuadro nítido antes del desenfoque.
+        if (
+          posterReady.current &&
+          player.status === 'readyToPlay' &&
+          player.playing &&
+          (player.currentTime || 0) > 0.15 &&
+          !startedRef.current
+        ) {
           startedRef.current = true;
           setStarted(true);
-          videoOpacity.value = withTiming(1, { duration: 180 });
+          videoOpacity.value = withTiming(1, { duration: 140 });
         }
         if (scrubbing.current) return;
         setDur(player.duration || 0);
@@ -83,7 +107,9 @@ export function VideoCard({ uri }: { uri: string }) {
       } catch {
         // el player ya se liberó (cambio de video / salida de pantalla)
       }
-    }, 150);
+      // 50 ms: a 150 el poster se quedaba puesto hasta un par de cuadros
+      // después de que el video ya estaba reproduciendo.
+    }, 50);
     return () => clearInterval(id);
   }, [player]);
 
@@ -106,17 +132,20 @@ export function VideoCard({ uri }: { uri: string }) {
           style={styles.poster}
           contentFit="cover"
           blurRadius={90}
+          // Sin transición (fundía desde la miniatura anterior) y sin
+          // recyclingKey (limpiaba la vista y dejaba un parpadeo en blanco):
+          // así expo-image mantiene lo que hay hasta que la nueva está lista,
+          // y como se precarga en memoria, ese cambio es de un solo cuadro.
           transition={0}
+          cachePolicy="memory-disk"
         />
-      )}
-
-      {poster && (
-        <Image source={{ uri: poster }} style={styles.poster} contentFit="contain" transition={0} />
       )}
 
       {/* El player se reutiliza entre videos, así que su superficie sigue
           mostrando el último frame del anterior: en vez de un corte duro,
-          hacemos un crossfade sobre el poster para disimular ese frame. */}
+          hacemos un crossfade sobre el fondo para disimular ese frame.
+          A propósito no ponemos el poster nítido encima: se leía como una
+          foto fija antes de arrancar. */}
       <Animated.View style={[styles.fill, videoAnimStyle]}>
         <VideoView
           player={player}

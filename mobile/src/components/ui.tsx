@@ -20,9 +20,13 @@ export function CircleIconButton({
     <Pressable onPress={onPress} disabled={disabled}>
       <Glass
         radius={20}
-        intensity={disabled ? 15 : 25}
-        tintColor={colors.primary + (disabled ? '08' : '12')}
-        style={styles.circleBtn}
+        intensity={0}
+        tintColor={colors.primary + (disabled ? '14' : '33')}
+        borderColor={disabled ? colors.primary + '1F' : colors.primary}
+        style={[
+          styles.circleBtn,
+          !disabled && { boxShadow: `0 0 18px ${colors.primary}59` },
+        ]}
       >
         <Ionicons name={name} size={20} color={disabled ? colors.primary + '66' : colors.primary} />
       </Glass>
@@ -79,20 +83,29 @@ export function PillButton({
     </>
   );
 
-  // Velo translúcido: en los rellenos ~55% del color, suficiente para que el
-  // texto blanco se lea pero dejando ver el fondo por detrás.
+  // Los rellenos van casi sólidos para que el botón se lea encendido; el
+  // secundario se queda translúcido pero con algo más de cuerpo.
   const tint = filled
-    ? (variant === 'primary' ? colors.primary : Semantic.danger) + '8C'
-    : colors.primary + '0F';
+    ? (variant === 'primary' ? colors.primary : Semantic.danger) + 'F2'
+    : colors.primary + '26';
+
+  const glowColor = filled
+    ? variant === 'primary'
+      ? colors.primary
+      : Semantic.danger
+    : colors.primary;
 
   return (
     <Pressable onPress={onPress} disabled={disabled} style={[{ opacity }, style]}>
       <Glass
         radius={radius.md}
-        intensity={filled ? 35 : 22}
+        intensity={0}
         tintColor={tint}
-        borderColor={filled ? '#ffffff59' : colors.primary + '40'}
-        style={styles.pill}
+        borderColor={glowColor}
+        style={[
+          styles.pill,
+          !disabled && { boxShadow: `0 0 22px ${glowColor}${filled ? '80' : '4D'}` },
+        ]}
       >
         {content}
       </Glass>

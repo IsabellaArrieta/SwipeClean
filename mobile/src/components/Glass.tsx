@@ -21,7 +21,7 @@ export function Glass({
   intensity = 60,
   tintColor,
   borderColor,
-  blur = true,
+  blur = false,
 }: {
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -30,7 +30,7 @@ export function Glass({
   /** velo de color sobre el desenfoque (usa rgba) */
   tintColor?: string;
   borderColor?: string;
-  /** desenfoque real del fondo; ver nota de arriba antes de activarlo con texto */
+  /** desenfoque real del fondo; con texto encima déjalo apagado (ver nota) */
   blur?: boolean;
 }) {
   const { isDark } = useTheme();

@@ -28,16 +28,16 @@ export function VideoPoster({ uri }: { uri: string }) {
   return (
     <View style={styles.fill}>
       {poster ? (
-        <>
-          <Image
-            source={{ uri: poster }}
-            style={styles.blurBg}
-            contentFit="cover"
-            blurRadius={90}
-            transition={0}
-          />
-          <Image source={{ uri: poster }} style={styles.fill} contentFit="contain" transition={0} />
-        </>
+        // Solo el fondo desenfocado, igual que lo que enseña VideoCard antes de
+        // arrancar: con la copia nítida encima, al pasar esta carta al frente se
+        // veía el frame fijo y después el desenfoque, que quedaba raro.
+        <Image
+          source={{ uri: poster }}
+          style={styles.blurBg}
+          contentFit="cover"
+          blurRadius={90}
+          transition={0}
+        />
       ) : (
         <View style={styles.center}>
           <Ionicons name="videocam" size={40} color="rgba(99,102,241,0.35)" />

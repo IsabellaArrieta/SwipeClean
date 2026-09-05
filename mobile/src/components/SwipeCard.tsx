@@ -35,20 +35,26 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
+  // Candado mientras la carta vuela: sin esto, al deslizar rápido el gesto
+  // nuevo agarra la carta que aún sale y el callback del vuelo anterior
+  // alcanza a avanzar otra vez, saltándose un elemento sin revisar.
+  const flying = useSharedValue(false);
 
   // Al cambiar de elemento, la carta ya voló fuera de pantalla: la devolvemos
   // a su sitio sin animación (invisible) con el contenido nuevo ya montado.
   useEffect(() => {
     x.value = 0;
     y.value = 0;
+    flying.value = false;
   }, [frontKey]);
 
-  const fly = (dir: 1 | -1, cb: () => void) => {
+  const fly = (dir: 1 | -1, cb: () => void, duration: number) => {
     'worklet';
-    x.value = withTiming(dir * width * 1.5, { duration: 200 }, (done) => {
+    flying.value = true;
+    x.value = withTiming(dir * width * 1.5, { duration }, (done) => {
       if (done) runOnJS(cb)();
     });
-    y.value = withTiming(y.value + 40, { duration: 200 });
+    y.value = withTiming(y.value + 40, { duration });
   };
 
   // Misma animación que el gesto, pero lanzada desde los botones.
@@ -56,12 +62,8 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
     ref,
     () => ({
       swipe: (dir: 1 | -1) => {
-        const cb = dir === 1 ? onSwipeRight : onSwipeLeft;
-        x.value = withTiming(dir * width * 1.5, { duration: 260 }, (done) => {
-          'worklet';
-          if (done) runOnJS(cb)();
-        });
-        y.value = withTiming(y.value + 40, { duration: 260 });
+        if (flying.value) return;
+        fly(dir, dir === 1 ? onSwipeRight : onSwipeLeft, 260);
       },
     }),
     [width, onSwipeRight, onSwipeLeft],
@@ -69,12 +71,14 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
 
   const pan = Gesture.Pan()
     .onUpdate((e) => {
+      if (flying.value) return;
       x.value = e.translationX;
       y.value = e.translationY * 0.15;
     })
     .onEnd(() => {
-      if (x.value > THRESHOLD) fly(1, onSwipeRight);
-      else if (x.value < -THRESHOLD) fly(-1, onSwipeLeft);
+      if (flying.value) return;
+      if (x.value > THRESHOLD) fly(1, onSwipeRight, 200);
+      else if (x.value < -THRESHOLD) fly(-1, onSwipeLeft, 200);
       else {
         x.value = withSpring(0);
         y.value = withSpring(0);
