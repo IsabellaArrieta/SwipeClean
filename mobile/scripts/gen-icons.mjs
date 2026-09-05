@@ -55,6 +55,18 @@ const glyph = (s) => `
     </g>
   </g>`;
 
+// Versión de un solo color para el ícono temático de Android: el sistema toma
+// solo la silueta y la pinta con el color del tema del usuario.
+const mono = (s) => `
+  <g transform="translate(512 512) scale(${s}) translate(-512 -512)">
+    <g transform="rotate(-10 512 512)">
+      <rect x="322" y="262" width="380" height="500" rx="56"
+            fill="none" stroke="#FFFFFF" stroke-width="34"/>
+      <path d="M420 520 l64 68 l124 -150" fill="none" stroke="#FFFFFF"
+            stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>`;
+
 const svg = (inner, size = 1024) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">
      ${defs}${inner}
@@ -66,7 +78,11 @@ const jobs = [
   // Foreground del adaptive icon: solo el glifo en la zona segura (~66%
   // central), porque Android recorta los bordes con la máscara del sistema.
   [svg(glyph(0.66)), 'assets/images/android-icon-foreground.png', 1024],
-  // Splash y favicon: el glifo sobre transparente.
+  [svg(mono(0.66)), 'assets/images/android-icon-monochrome.png', 1024],
+  // Arranque: solo el glifo sobre transparente. En Android 12+ el sistema manda
+  // en esta pantalla y solo admite un color de fondo plano y un ícono centrado
+  // (nada de imagen a pantalla completa), así que el fondo se pinta con el tono
+  // medio del ícono en app.json y el logo queda flotando encima, sin bordes.
   [svg(glyph(0.62), 512), 'assets/images/splash-icon.png', 512],
   [svg(glyph(0.62), 512), 'assets/images/favicon.png', 196],
 ];

@@ -27,6 +27,9 @@ export function VideoPoster({ uri }: { uri: string }) {
 
   return (
     <View style={styles.fill}>
+      {/* Mismo fondo que VideoCard: la carta nunca queda vacía mientras se
+          genera la miniatura. */}
+      <View style={styles.backdrop} />
       {poster ? (
         // Solo el fondo desenfocado, igual que lo que enseña VideoCard antes de
         // arrancar: con la copia nítida encima, al pasar esta carta al frente se
@@ -49,6 +52,7 @@ export function VideoPoster({ uri }: { uri: string }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, width: '100%' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: '#1E1B2E' },
   blurBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

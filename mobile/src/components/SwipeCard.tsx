@@ -23,8 +23,12 @@ type Props = {
   onSwipeLeft: () => void;
 };
 
-// Permite disparar el swipe desde fuera (los botones de abajo).
-export type SwipeCardHandle = { swipe: (dir: 1 | -1) => void };
+// Permite disparar el swipe desde fuera (los botones de abajo) y devolver la
+// carta anterior con la animación al revés.
+export type SwipeCardHandle = {
+  swipe: (dir: 1 | -1) => void;
+  undoFrom: (dir: 1 | -1) => void;
+};
 
 // Card arrastrable estilo Tinder con la siguiente carta detrás (no se desmonta
 // al avanzar, así no hay parpadeo). Portado de ui/components/SwipeCard.kt.
@@ -40,12 +44,28 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
   // alcanza a avanzar otra vez, saltándose un elemento sin revisar.
   const flying = useSharedValue(false);
 
+  // Marca que el próximo cambio de carta es un "deshacer": en vez de aparecer
+  // en el centro, la carta entra volando desde el borde por el que se fue.
+  const returning = useSharedValue(false);
+  // Al saltar la carta de adelante fuera de pantalla queda destapada la de
+  // atrás, que es el elemento SIGUIENTE: eso era el parpadeo al deshacer. Se
+  // esconde hasta que la carta que vuelve ya tapa el centro.
+  const hideBack = useSharedValue(false);
+
   // Al cambiar de elemento, la carta ya voló fuera de pantalla: la devolvemos
   // a su sitio sin animación (invisible) con el contenido nuevo ya montado.
   useEffect(() => {
-    x.value = 0;
-    y.value = 0;
     flying.value = false;
+    if (returning.value) {
+      returning.value = false;
+      x.value = withTiming(0, { duration: 300 }, () => {
+        hideBack.value = false;
+      });
+      y.value = withTiming(0, { duration: 300 });
+    } else {
+      x.value = 0;
+      y.value = 0;
+    }
   }, [frontKey]);
 
   const fly = (dir: 1 | -1, cb: () => void, duration: number) => {
@@ -64,6 +84,16 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
       swipe: (dir: 1 | -1) => {
         if (flying.value) return;
         fly(dir, dir === 1 ? onSwipeRight : onSwipeLeft, 260);
+      },
+      // Se llama justo ANTES de que el store retroceda: la carta actual salta
+      // fuera de pantalla de un golpe (no se ve salir) y, cuando llega el
+      // contenido anterior, el efecto de arriba la trae de vuelta al centro.
+      undoFrom: (dir: 1 | -1) => {
+        if (flying.value) return;
+        returning.value = true;
+        hideBack.value = true;
+        x.value = dir * width * 1.5;
+        y.value = 40;
       },
     }),
     [width, onSwipeRight, onSwipeLeft],
@@ -100,7 +130,10 @@ export const SwipeCard = forwardRef<SwipeCardHandle, Props>(function SwipeCard(
 
   const backStyle = useAnimatedStyle(() => {
     const p = interpolate(Math.abs(x.value), [0, THRESHOLD], [0, 1], 'clamp');
-    return { transform: [{ scale: interpolate(p, [0, 1], [0.94, 1]) }], opacity: interpolate(p, [0, 1], [0.6, 1]) };
+    return {
+      transform: [{ scale: interpolate(p, [0, 1], [0.94, 1]) }],
+      opacity: hideBack.value ? 0 : interpolate(p, [0, 1], [0.6, 1]),
+    };
   });
 
   const keepBadge = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [20, 80], [0, 1], 'clamp') }));

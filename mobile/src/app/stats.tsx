@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -63,12 +64,31 @@ export default function Stats() {
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.tiles}>
-          <Tile icon="checkmark-done" label="Revisados" value={revisados} color={colors.primary} />
-          <Tile icon="calendar" label="Esta semana" value={semana} color={Semantic.success} />
-          <Tile icon="trash" label="En papelera" value={trash.length} color={Semantic.danger} />
+          <Tile
+            icon="checkmark-done"
+            label="Revisados"
+            value={revisados}
+            grad={[Indigo[600], Indigo[400]]}
+          />
+          <Tile
+            icon="calendar"
+            label="Esta semana"
+            value={semana}
+            grad={[Semantic.success, Semantic.successLight]}
+          />
+          <Tile
+            icon="trash"
+            label="En papelera"
+            value={trash.length}
+            grad={[Semantic.danger, Semantic.dangerLight]}
+          />
         </View>
 
-        <Card title="Actividad de los últimos 7 días">
+        <Card
+          icon="bar-chart"
+          grad={[Indigo[600], Indigo[400]]}
+          title="Actividad de los últimos 7 días"
+        >
           {semana === 0 ? (
             <Text style={[styles.empty, { color: colors.onSurfaceVariant }]}>
               Todavía no hay actividad esta semana. ¡Desliza algunas fotos!
@@ -112,7 +132,11 @@ export default function Stats() {
           )}
         </Card>
 
-        <Card title="Progreso de revisión">
+        <Card
+          icon="trending-up"
+          grad={[Semantic.amber, Semantic.amberLight]}
+          title="Progreso de revisión"
+        >
           <Progress
             label="Fotos"
             reviewed={data?.photo.reviewed ?? 0}
@@ -131,42 +155,66 @@ export default function Stats() {
   );
 }
 
+// Mismo lenguaje visual que las tarjetas del inicio: vidrio con borde claro y
+// una pastilla de degradado con resplandor detrás del ícono.
+function useGlass() {
+  const { isDark } = useTheme();
+  return {
+    blur: true,
+    intensity: 38,
+    tintColor: isDark ? 'rgba(30,41,59,0.22)' : 'rgba(255,255,255,0.2)',
+    borderColor: isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.9)',
+  } as const;
+}
+
+// El resplandor es un boxShadow del propio color del degradado: `elevation`
+// solo da sombra gris.
+const glow = (color: string) => `0 4px 24px ${color}A6`;
+
 function Tile({
   icon,
   label,
   value,
-  color,
+  grad,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value: number;
-  color: string;
+  grad: [string, string];
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   return (
-    <Glass
-      style={styles.tile}
-      radius={radius.lg}
-      intensity={0}
-      tintColor={isDark ? 'rgba(30,41,59,0.5)' : 'rgba(255,255,255,0.46)'}
-    >
-      <Ionicons name={icon} size={18} color={color} />
+    <Glass style={styles.tile} radius={radius.lg} {...useGlass()}>
+      <LinearGradient colors={grad} style={[styles.tileIcon, { boxShadow: glow(grad[0]) }]}>
+        <Ionicons name={icon} size={18} color="#fff" />
+      </LinearGradient>
       <Text style={[styles.tileValue, { color: colors.onSurface }]}>{value}</Text>
       <Text style={[styles.tileLabel, { color: colors.onSurfaceVariant }]}>{label}</Text>
     </Glass>
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  const { colors, isDark } = useTheme();
+function Card({
+  icon,
+  grad,
+  title,
+  children,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  grad: [string, string];
+  title: string;
+  children: React.ReactNode;
+}) {
+  const { colors } = useTheme();
   return (
-    <Glass
-      style={styles.card}
-      radius={radius.xl}
-      intensity={0}
-      tintColor={isDark ? 'rgba(30,41,59,0.5)' : 'rgba(255,255,255,0.46)'}
-    >
-      <Text style={[styles.cardTitle, { color: colors.onSurface }]}>{title}</Text>
+    <Glass style={styles.card} radius={radius.xl} {...useGlass()}>
+      <View style={styles.cardHead}>
+        <LinearGradient colors={grad} style={[styles.cardIcon, { boxShadow: glow(grad[0]) }]}>
+          <Ionicons name={icon} size={20} color="#fff" />
+        </LinearGradient>
+        <Text style={[styles.cardTitle, { color: colors.onSurface }]}>{title}</Text>
+      </View>
+      <View style={[styles.divider, { backgroundColor: colors.onSurface + '14' }]} />
       {children}
     </Glass>
   );
@@ -215,10 +263,27 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 14, paddingBottom: 40 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, alignItems: 'center', paddingVertical: 16, gap: 3 },
+  tileIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
   tileValue: { fontSize: 22, fontWeight: '800' },
   tileLabel: { fontSize: 11 },
   card: { padding: 18, gap: 14 },
-  cardTitle: { fontSize: 15, fontWeight: '700' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cardIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardTitle: { flex: 1, fontSize: 15, fontWeight: '700' },
+  divider: { height: 1, marginTop: -4 },
   empty: { fontSize: 13, lineHeight: 18 },
   chart: { flexDirection: 'row', height: 130, gap: 8 },
   col: { flex: 1, alignItems: 'center', gap: 6 },

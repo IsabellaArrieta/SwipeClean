@@ -21,6 +21,7 @@ export const Rose = {
 
 export const Semantic = {
   success: '#10B981',
+  successLight: '#34D399',
   danger: '#F43F5E',
   dangerLight: '#FB7185',
   amber: '#F59E0B',

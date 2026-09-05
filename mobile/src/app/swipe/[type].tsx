@@ -65,6 +65,15 @@ export default function SwipeScreen() {
 
   const onBack = useCallback(() => router.back(), [router]);
 
+  // Deshacer con la animación al revés: si se fue a papelera volvió por la
+  // izquierda, si se quedó por la derecha.
+  const onUndo = useCallback(() => {
+    const last = history[history.length - 1];
+    if (!last) return;
+    cardRef.current?.undoFrom(last.kind === 'trashed' ? -1 : 1);
+    undo();
+  }, [history, undo]);
+
   // Precarga lo que sigue para que aparezca al instante al deslizar.
   useEffect(() => {
     if (!synced) return;
@@ -124,7 +133,7 @@ export default function SwipeScreen() {
           <CircleIconButton name="arrow-back" onPress={onBack} />
           <Text style={[styles.title, { color: colors.onSurface }]}>{label}</Text>
           <CircleIconButton name="images-outline" onPress={() => router.push(`/gallery/${kind}`)} />
-          <CircleIconButton name="arrow-undo" onPress={undo} disabled={history.length === 0} />
+          <CircleIconButton name="arrow-undo" onPress={onUndo} disabled={history.length === 0} />
         </View>
 
         {!loading && isDemoMode() && (
