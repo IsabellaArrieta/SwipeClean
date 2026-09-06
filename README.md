@@ -1,20 +1,40 @@
-# SwipeClean
+<div align="center">
 
-App móvil para limpiar tu galería estilo Tinder: **desliza a la derecha para
-conservar, a la izquierda para mandar a la papelera**. Nada se borra hasta que
-tú lo confirmes desde la Papelera, con el diálogo del propio sistema.
+<img src="mobile/assets/images/icon.png" width="128" alt="SwipeClean" />
+
+# ✨ SwipeClean ✨
+
+**Limpia tu galería deslizando.**
+Derecha para conservar 💖 · izquierda para mandar a la papelera 🗑️
+
+Nada se borra hasta que tú lo confirmes.
+
+<br />
+
+![Expo](https://img.shields.io/badge/Expo_SDK_54-f1889b?style=for-the-badge&logo=expo&logoColor=white)
+![React Native](https://img.shields.io/badge/React_Native-f9a8d4?style=for-the-badge&logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-c4b5fd?style=for-the-badge&logo=typescript&logoColor=white)
+![Android](https://img.shields.io/badge/Android-fbcfe8?style=for-the-badge&logo=android&logoColor=white)
+
+<a href="https://github.com/IsabellaArrieta/SwipeClean/releases/latest">
+  <img src="https://img.shields.io/badge/⬇%20Descargar%20la%20app-f472b6?style=for-the-badge" alt="Descargar" />
+</a>
+
+</div>
+
+<br />
 
 Hecha con Expo + React Native, así que corre en Android y iOS con una sola base
 de código.
 
-## Descargar
+## 📲 Descargar
 
 La última versión instalable está en
 [Releases](https://github.com/IsabellaArrieta/SwipeClean/releases/latest):
 descarga el `.apk`, ábrelo en el teléfono y permite la instalación desde esa
 fuente.
 
-## Qué hace
+## 💅 Qué hace
 
 - **Revisión con swipe** de fotos y videos, con la tarjeta que rota y sale
   volando, y el fondo cambiando de color según el lado.
@@ -29,7 +49,7 @@ fuente.
 - Fotos y videos horizontales se ven completos sobre un fondo desenfocado de sí
   mismos, sin recortes ni bandas negras.
 
-## Stack
+## 🧁 Stack
 
 | Pieza | Librería |
 |---|---|
@@ -43,7 +63,7 @@ fuente.
 | Imágenes | `expo-image` |
 | Video | `expo-video` + `expo-video-thumbnails` |
 
-## Estructura
+## 🗂️ Estructura
 
 ```
 mobile/
@@ -62,7 +82,7 @@ mobile/
   scripts/gen-icons.mjs     Genera los íconos de la app
 ```
 
-## Correr el proyecto
+## 🚀 Correr el proyecto
 
 Necesitas Node y una **development build** instalada en el teléfono (la app
 lleva librerías nativas, así que Expo Go no sirve).
@@ -75,7 +95,7 @@ npx expo start --dev-client
 Abre la app en el teléfono y conéctala al QR. A partir de ahí, cada cambio en el
 código recarga solo.
 
-### Compilar el APK
+### 📦 Compilar el APK
 
 Solo hace falta al agregar una librería nativa o al tocar `app.json`. Si tocaste
 `app.json`, primero hay que volcar la configuración al proyecto nativo:
@@ -105,24 +125,30 @@ En Windows hay tres detalles que hacen fallar la compilación nativa:
   archivos objeto de CMake a `C:/cx` con `buildStagingDirectory`. Ese bloque se
   pierde al correr `expo prebuild` y hay que volver a ponerlo.
 
-## Requisitos
+## 📱 Requisitos
 
 - Android 10 (API 29) o superior.
 - Permiso de acceso a fotos y videos: la app lo pide la primera vez. Si lo
   niegas, entra en un modo demo con contenido de prueba.
 
-## Pendientes
+## 🌸 Pendientes
 
 - Estadísticas de espacio liberado.
 - Doble tap para ver en pantalla completa.
 - Publicación en tiendas.
 
-## Licencia
+## 🔒 Licencia
 
 Todos los derechos reservados. El código está publicado para consulta, no para
 reutilizarse: ver [LICENSE](LICENSE).
 
 ---
 
-Desarrollada por **Isabella Arrieta** ([@IsabellaArrieta](https://github.com/IsabellaArrieta)).
-Asistencia de código: Claude.
+<div align="center">
+
+Hecha con 💗 por **Isabella Arrieta**
+[@IsabellaArrieta](https://github.com/IsabellaArrieta)
+
+<sub>Asistencia de código: Claude</sub>
+
+</div>
