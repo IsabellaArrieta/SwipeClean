@@ -24,8 +24,9 @@ Nada se borra hasta que tú lo confirmes.
 
 <br />
 
-Hecha con Expo + React Native, así que corre en Android y iOS con una sola base
-de código.
+Hecha con Expo + React Native, con una sola base de código para Android y iOS.
+Por ahora solo se publica y se prueba la versión de **Android** (el `.apk`); la
+de iOS no está compilada todavía.
 
 ## 📲 Descargar
 
