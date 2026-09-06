@@ -7,6 +7,13 @@ tú lo confirmes desde la Papelera, con el diálogo del propio sistema.
 Hecha con Expo + React Native, así que corre en Android y iOS con una sola base
 de código.
 
+## Descargar
+
+La última versión instalable está en
+[Releases](https://github.com/IsabellaArrieta/SwipeClean/releases/latest):
+descarga el `.apk`, ábrelo en el teléfono y permite la instalación desde esa
+fuente.
+
 ## Qué hace
 
 - **Revisión con swipe** de fotos y videos, con la tarjeta que rota y sale
@@ -70,12 +77,33 @@ código recarga solo.
 
 ### Compilar el APK
 
-Solo hace falta al agregar una librería nativa o al tocar `app.json`:
+Solo hace falta al agregar una librería nativa o al tocar `app.json`. Si tocaste
+`app.json`, primero hay que volcar la configuración al proyecto nativo:
 
 ```bash
-npx eas-cli build -p android --profile development   # para desarrollar
-npx eas-cli build -p android --profile preview       # APK instalable
+npx expo prebuild --platform android
 ```
+
+Y después, desde `mobile/android`:
+
+```bash
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+El resultado queda en `android/app/build/outputs/apk/release/app-release.apk`.
+
+En Windows hay tres detalles que hacen fallar la compilación nativa:
+
+- **El SDK no puede estar en una ruta con espacios.** Si lo está, Windows la
+  acorta a formato 8.3 y clang deja de encontrar su propio runtime: la
+  compilación falla con cientos de `undefined symbol` de `std::`. Se resuelve
+  con un enlace sin espacios (`mklink /J C:\AndroidSdk "<ruta del SDK>"`) y
+  apuntando ahí `sdk.dir` en `android/local.properties`.
+- **`GRADLE_USER_HOME` tampoco puede tener espacios**, o falla la tarea
+  `JdkImageTransform`.
+- **El tope de 260 caracteres por ruta.** Por eso `app/build.gradle` manda los
+  archivos objeto de CMake a `C:/cx` con `buildStagingDirectory`. Ese bloque se
+  pierde al correr `expo prebuild` y hay que volver a ponerlo.
 
 ## Requisitos
 
@@ -87,8 +115,12 @@ npx eas-cli build -p android --profile preview       # APK instalable
 
 - Estadísticas de espacio liberado.
 - Doble tap para ver en pantalla completa.
-- Rediseño con acabado glassmorphism.
 - Publicación en tiendas.
+
+## Licencia
+
+Todos los derechos reservados. El código está publicado para consulta, no para
+reutilizarse: ver [LICENSE](LICENSE).
 
 ---
 
