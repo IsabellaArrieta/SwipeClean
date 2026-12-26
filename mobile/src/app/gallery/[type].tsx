@@ -9,6 +9,7 @@ import Thumb from '@/components/Thumb';
 import { FastScrollbar } from '@/components/FastScrollbar';
 import { useTheme } from '@/theme/ThemeContext';
 import {
+  ensurePermission,
   getTotalCount,
   isDemoMode,
   queryMediaPage,
@@ -47,6 +48,7 @@ export default function Gallery() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [firstVisible, setFirstVisible] = useState(0);
   const [initialIndex, setInitialIndex] = useState(0);
+  const [noPermission, setNoPermission] = useState(false);
   const listRef = useRef<FlashListRef<Media>>(null);
   const runId = useRef(0);
   const cursor = useRef<string | undefined>(undefined);
@@ -101,6 +103,7 @@ export default function Gallery() {
     cursor.current = undefined;
     hasMore.current = true;
     loadingMore.current = false;
+    await ensurePermission();
 
     const [count, trashedArr, cp] = await Promise.all([
       getTotalCount(kind),
@@ -121,6 +124,7 @@ export default function Gallery() {
     if (myRun !== runId.current) return;
     cursor.current = page.cursor;
     hasMore.current = page.hasMore;
+    setNoPermission(!!page.noPermission);
     const list = page.items.filter((m) => !trashedRef.current.has(m.id));
     setItems(list);
     setInitialIndex(Math.min(startIdx, Math.max(0, list.length - 1)));
@@ -221,7 +225,7 @@ export default function Gallery() {
         </Text>
       </View>
 
-      {!loading && isDemoMode() && (
+      {!loading && noPermission && (
         <Text
           style={[styles.demo, { color: Semantic.amber }]}
           onPress={() => {
@@ -230,7 +234,19 @@ export default function Gallery() {
             });
           }}
         >
-          Modo demo — toca para dar acceso a tu galería
+          Sin permiso - toca para permitir acceso a tu galería
+        </Text>
+      )}
+      {!loading && !noPermission && isDemoMode() && (
+        <Text
+          style={[styles.demo, { color: Semantic.amber }]}
+          onPress={() => {
+            requestOrOpenSettings().then((g) => {
+              if (g) reload();
+            });
+          }}
+        >
+          Modo demo - toca para dar acceso a tu galería
         </Text>
       )}
 
@@ -256,7 +272,18 @@ export default function Gallery() {
         </View>
       ) : items.length === 0 ? (
         <View style={styles.center}>
-          <Text style={{ color: colors.onSurfaceVariant }}>No hay elementos pendientes por revisar</Text>
+          {noPermission ? (
+            <>
+              <Text style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>
+                Permite acceso a tus {noun} para verlos aquí.
+              </Text>
+              <Text style={{ color: colors.primary, marginTop: 10 }} onPress={() => { requestOrOpenSettings().then((g) => { if (g) reload(); }); }}>
+                Permitir acceso
+              </Text>
+            </>
+          ) : (
+            <Text style={{ color: colors.onSurfaceVariant }}>No hay elementos pendientes por revisar</Text>
+          )}
         </View>
       ) : (
         <View style={styles.flex}>

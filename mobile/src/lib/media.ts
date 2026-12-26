@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import * as MediaLibrary from 'expo-media-library';
 
 export type MediaKind = 'photo' | 'video';
@@ -59,14 +59,34 @@ const toMedia = (a: MediaLibrary.Asset, kind: MediaKind): Media => ({
   timeMs: a.creationTime,
 });
 
-export type MediaPage = { items: Media[]; cursor?: string; hasMore: boolean; demo: boolean };
+export type MediaPage = {
+  items: Media[];
+  cursor?: string;
+  hasMore: boolean;
+  demo: boolean;
+  noPermission?: boolean;
+};
 
-// Una página de la galería. `after` = cursor de la página anterior;
-// `before` = solo elementos anteriores a esa fecha (para retomar revisión).
+async function canReadMedia(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try {
+    const p = await MediaLibrary.getPermissionsAsync(false, [...GRANULAR]);
+    return ok(p);
+  } catch {
+    return false;
+  }
+}
+
+// Una p�gina de la galer�a. `after` = cursor de la p�gina anterior;
+// `before` = solo elementos anteriores a esa fecha (para retomar revisi�n).
 export async function queryMediaPage(
   kind: MediaKind,
   opts: { after?: string; before?: number; first?: number } = {},
 ): Promise<MediaPage> {
+  if (Platform.OS !== 'web' && !(await canReadMedia())) {
+    _demoMode = false;
+    return { items: [], hasMore: false, demo: false, noPermission: true };
+  }
   try {
     const page = await MediaLibrary.getAssetsAsync({
       mediaType: mediaTypeOf(kind),
@@ -83,23 +103,30 @@ export async function queryMediaPage(
       demo: false,
     };
   } catch {
-    _demoMode = true;
-    return { items: demoMedia(kind), hasMore: false, demo: true };
+    // En web no hay galer�a real; en nativo un error real no debe verse como demo.
+    if (Platform.OS === 'web') {
+      _demoMode = true;
+      return { items: demoMedia(kind), hasMore: false, demo: true };
+    }
+    _demoMode = false;
+    return { items: [], hasMore: false, demo: false };
   }
 }
 
 // Total de elementos del tipo, sin cargar la lista (barato).
 export async function getTotalCount(kind: MediaKind): Promise<number> {
+  if (Platform.OS !== 'web' && !(await canReadMedia())) return 0;
   try {
     const r = await MediaLibrary.getAssetsAsync({ mediaType: mediaTypeOf(kind), first: 1 });
     return r.totalCount ?? 0;
   } catch {
-    return demoMedia(kind).length;
+    return Platform.OS === 'web' ? demoMedia(kind).length : 0;
   }
 }
 
-// Cuántos elementos son anteriores a `beforeMs` (= cuántos quedan por revisar).
+// Cu�ntos elementos son anteriores a `beforeMs` (= cu�ntos quedan por revisar).
 export async function countBefore(kind: MediaKind, beforeMs: number): Promise<number> {
+  if (Platform.OS !== 'web' && !(await canReadMedia())) return 0;
   try {
     const r = await MediaLibrary.getAssetsAsync({
       mediaType: mediaTypeOf(kind),

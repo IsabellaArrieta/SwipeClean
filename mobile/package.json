@@ -1,7 +1,7 @@
 {
   "name": "mobile",
   "main": "expo-router/entry",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "start": "expo start",
@@ -24,6 +24,7 @@
     "expo-linear-gradient": "~15.0.8",
     "expo-linking": "~8.0.12",
     "expo-media-library": "~18.2.1",
+    "expo-navigation-bar": "~5.0.10",
     "expo-router": "~6.0.24",
     "expo-splash-screen": "~31.0.13",
     "expo-sqlite": "~16.0.10",

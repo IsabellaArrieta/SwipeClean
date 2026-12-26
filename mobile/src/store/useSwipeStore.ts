@@ -24,6 +24,7 @@ type SwipeState = {
   before?: number;
   hasMore: boolean;
   loadingMore: boolean;
+  noPermission: boolean;
   trashed: Set<string>;
   // `jump` viene de "Saltar aquí": la galería ya sabe la posición exacta del
   // elemento, así que la pasa y no hay que deducirla de las fechas.
@@ -44,12 +45,13 @@ export const useSwipeStore = create<SwipeState>((set, get) => ({
   kind: 'photo',
   hasMore: false,
   loadingMore: false,
+  noPermission: false,
   trashed: new Set(),
 
   load: async (kind, jump) => {
     // El store es compartido entre Fotos y Videos: limpiamos los contadores para
     // no seguir mostrando los del tipo anterior mientras carga el nuevo.
-    set({ loading: true, queue: [], index: 0, history: [], kind, total: 0, reviewed: 0 });
+    set({ loading: true, queue: [], index: 0, history: [], kind, total: 0, reviewed: 0, noPermission: false });
 
     const [total, trashedArr] = await Promise.all([getTotalCount(kind), trashIds()]);
     const trashed = new Set(trashedArr);
@@ -86,6 +88,7 @@ export const useSwipeStore = create<SwipeState>((set, get) => ({
       before,
       hasMore: page.hasMore,
       loadingMore: false,
+      noPermission: !!page.noPermission,
       trashed,
     });
   },

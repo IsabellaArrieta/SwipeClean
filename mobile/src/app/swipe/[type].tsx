@@ -34,6 +34,7 @@ export default function SwipeScreen() {
     history,
     hasMore,
     loadingMore,
+    noPermission,
     load,
     swipeLeft,
     swipeRight,
@@ -136,7 +137,22 @@ export default function SwipeScreen() {
           <CircleIconButton name="arrow-undo" onPress={onUndo} disabled={history.length === 0} />
         </View>
 
-        {!loading && isDemoMode() && (
+        {!loading && noPermission && (
+          <Pressable
+            style={styles.demo}
+            onPress={() => {
+              requestOrOpenSettings().then((granted) => {
+                if (granted) reload();
+              });
+            }}
+          >
+            <Ionicons name="lock-closed-outline" size={14} color={Semantic.amber} />
+            <Text style={[styles.demoText, { color: Semantic.amber }]}>
+              Sin permiso - toca para permitir acceso a tu galería
+            </Text>
+          </Pressable>
+        )}
+        {!loading && !noPermission && isDemoMode() && (
           <Pressable
             style={styles.demo}
             onPress={() => {
@@ -147,7 +163,7 @@ export default function SwipeScreen() {
           >
             <Ionicons name="images-outline" size={14} color={Semantic.amber} />
             <Text style={[styles.demoText, { color: Semantic.amber }]}>
-              Modo demo — toca para dar acceso a tu galería
+              Modo demo - toca para dar acceso a tu galería
             </Text>
           </Pressable>
         )}
@@ -172,11 +188,28 @@ export default function SwipeScreen() {
           {loading || waitingMore || (!done && !current) ? (
             <ActivityIndicator color={colors.primary} />
           ) : done || !current ? (
+            noPermission ? (
+              <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 24 }}>
+                <Ionicons name="lock-closed-outline" size={28} color={colors.onSurfaceVariant} />
+                <Text style={[styles.title, { color: colors.onSurface, textAlign: 'center' }]}>
+                  Permite acceso a tus {label.toLowerCase()}
+                </Text>
+                <PillButton
+                  label="Permitir acceso"
+                  onPress={() => {
+                    requestOrOpenSettings().then((granted) => {
+                      if (granted) reload();
+                    });
+                  }}
+                />
+              </View>
+            ) : (
             <Text style={[styles.title, { color: colors.onSurface, textAlign: 'center' }]}>
               {total === 0
                 ? `No hay ${label.toLowerCase()} para revisar`
                 : `¡Terminaste! No quedan ${label.toLowerCase()} por revisar`}
             </Text>
+            )
           ) : (
             <SwipeCard
               ref={cardRef}

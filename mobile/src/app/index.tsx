@@ -10,10 +10,10 @@ import { Indigo, Semantic, radius } from '@/theme/tokens';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Glass } from '@/components/Glass';
 import { getCheckpoint } from '@/lib/storage';
-import { getTotalCount } from '@/lib/media';
+import { ensurePermission, getTotalCount, requestOrOpenSettings } from '@/lib/media';
 import { useTrashStore } from '@/store/useTrashStore';
 
-// Sin Intl: en Hermes no siempre está disponible el formato por locale.
+// Sin Intl: en Hermes no siempre est\u00e1 disponible el formato por locale.
 const miles = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 export default function Home() {
@@ -22,21 +22,36 @@ export default function Home() {
   const items = useTrashStore((s) => s.items);
   const refresh = useTrashStore((s) => s.refresh);
   const [pending, setPending] = useState<{ photo: number; video: number } | null>(null);
+  const [perm, setPerm] = useState<'loading' | 'granted' | 'denied'>('loading');
 
   useFocusEffect(
     useCallback(() => {
-      refresh();
-      Promise.all([
-        getTotalCount('photo'),
-        getTotalCount('video'),
-        getCheckpoint('photo'),
-        getCheckpoint('video'),
-      ]).then(([tp, tv, cp, cv]) =>
+      let alive = true;
+      (async () => {
+        refresh();
+        const granted = await ensurePermission();
+        if (!alive) return;
+        if (!granted) {
+          setPerm('denied');
+          setPending(null);
+          return;
+        }
+        setPerm('granted');
+        const [tp, tv, cp, cv] = await Promise.all([
+          getTotalCount('photo'),
+          getTotalCount('video'),
+          getCheckpoint('photo'),
+          getCheckpoint('video'),
+        ]);
+        if (!alive) return;
         setPending({
           photo: Math.max(0, tp - (cp?.count ?? 0)),
           video: Math.max(0, tv - (cv?.count ?? 0)),
-        }),
-      );
+        });
+      })();
+      return () => {
+        alive = false;
+      };
     }, [refresh]),
   );
 
@@ -54,22 +69,54 @@ export default function Home() {
             <ThemeToggle />
           </View>
 
-          <Glass
-            style={styles.banner}
-            radius={radius.lg}
-            intensity={10}
-            tintColor={Semantic.amber + '1A'}
-            borderColor={Semantic.amber + '59'}
-          >
-            <Ionicons name="hourglass-outline" size={18} color={Semantic.amber} />
-            <Text style={[styles.bannerText, { color: colors.onSurface }]}>
-              {!pending
-                ? 'Contando lo que falta por revisar…'
-                : pending.photo + pending.video === 0
-                  ? '¡Galería al día! No te queda nada por revisar'
-                  : `Te faltan ${miles(pending.photo)} fotos y ${miles(pending.video)} videos por revisar`}
-            </Text>
-          </Glass>
+          {perm === 'denied' ? (
+            <Glass style={styles.banner} radius={radius.lg} borderColor={Semantic.amber + '59'}>
+              <Ionicons name="lock-closed-outline" size={18} color={Semantic.amber} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <Text style={[styles.bannerText, { color: colors.onSurface }]}>
+                  Permite acceso a tus fotos y videos para poder revisarlos.
+                </Text>
+                <Pressable
+                  onPress={async () => {
+                    const ok = await requestOrOpenSettings();
+                    if (ok) {
+                      setPerm('granted');
+                      const [tp, tv, cp, cv] = await Promise.all([
+                        getTotalCount('photo'),
+                        getTotalCount('video'),
+                        getCheckpoint('photo'),
+                        getCheckpoint('video'),
+                      ]);
+                      setPending({
+                        photo: Math.max(0, tp - (cp?.count ?? 0)),
+                        video: Math.max(0, tv - (cv?.count ?? 0)),
+                      });
+                    }
+                  }}
+                  style={[styles.permBtn, { backgroundColor: colors.primary }]}
+                >
+                  <Text style={styles.permBtnText}>Permitir acceso</Text>
+                </Pressable>
+              </View>
+            </Glass>
+          ) : (
+            <Glass
+              style={styles.banner}
+              radius={radius.lg}
+              intensity={10}
+              tintColor={Semantic.amber + '1A'}
+              borderColor={Semantic.amber + '59'}
+            >
+              <Ionicons name="hourglass-outline" size={18} color={Semantic.amber} />
+              <Text style={[styles.bannerText, { color: colors.onSurface }]}>
+                {!pending
+                  ? 'Contando lo que falta por revisar.'
+                  : pending.photo + pending.video === 0
+                    ? '\u00a1Galer\u00eda al d\u00eda! No te queda nada por revisar'
+                    : `Te faltan ${miles(pending.photo)} fotos y ${miles(pending.video)} videos por revisar`}
+              </Text>
+            </Glass>
+          )}
 
           <OptionCard
             icon="image-outline"
@@ -194,6 +241,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   bannerText: { fontSize: 14, flex: 1 },
+  permBtn: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  permBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   card: { padding: 18, gap: 6 },
   cardIcon: {
     width: 52,
