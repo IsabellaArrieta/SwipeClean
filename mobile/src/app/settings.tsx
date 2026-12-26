@@ -9,7 +9,7 @@ export default function Settings() {
   const router = useRouter();
   const { colors, isDark, toggle } = useTheme();
   return (
-    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={styles.flex}>
       <Header title="Ajustes" onBack={() => router.back()} />
       <View style={styles.body}>
         <View style={[styles.rowItem, { borderColor: colors.border }]}>
