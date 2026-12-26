@@ -33,7 +33,9 @@ export function Glass({
   /** desenfoque real del fondo; con texto encima déjalo apagado (ver nota) */
   blur?: boolean;
 }) {
-  const { isDark } = useTheme();
+  const { colors, isDark } = useTheme();
+  const defaultTint = isDark ? colors.surface : 'rgba(255,255,255,0.7)';
+  const bgTint = tintColor !== undefined ? tintColor : defaultTint;
 
   return (
     <View
@@ -41,20 +43,12 @@ export function Glass({
         styles.base,
         {
           borderRadius: radius,
-          borderColor: borderColor ?? (isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.75)'),
+          backgroundColor: bgTint,
+          borderColor: borderColor ?? colors.border,
         },
         style,
       ]}
     >
-      <BlurView
-        intensity={intensity}
-        tint={isDark ? 'dark' : 'light'}
-        experimentalBlurMethod={blur && Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-        blurReductionFactor={1}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
-      {tintColor && <View style={[styles.veil, { backgroundColor: tintColor }]} pointerEvents="none" />}
       {children}
     </View>
   );

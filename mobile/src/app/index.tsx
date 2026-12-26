@@ -57,8 +57,6 @@ export default function Home() {
           <Glass
             style={styles.banner}
             radius={radius.lg}
-            intensity={10}
-            tintColor={Semantic.amber + '1A'}
             borderColor={Semantic.amber + '59'}
           >
             <Ionicons name="hourglass-outline" size={18} color={Semantic.amber} />
@@ -100,10 +98,7 @@ export default function Home() {
         <Glass
           style={styles.tabBar}
           radius={30}
-          blur
-          intensity={38}
-          tintColor={isDark ? 'rgba(30,41,59,0.16)' : 'rgba(255,255,255,0.14)'}
-          borderColor={isDark ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.95)'}
+          borderColor={colors.border}
         >
           <Tab icon="home" label="Inicio" active />
           <Tab icon="bar-chart" label="Estadísticas" onPress={() => router.push('/stats')} />
@@ -129,15 +124,13 @@ function OptionCard({
   footer: string;
   onPress: () => void;
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
       <Glass
         style={styles.card}
         radius={radius.xl}
-        intensity={0}
-        tintColor={isDark ? 'rgba(30,41,59,0.34)' : 'rgba(255,255,255,0.34)'}
-        borderColor={isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.9)'}
+        borderColor={colors.border}
       >
         <LinearGradient
           colors={grad}
