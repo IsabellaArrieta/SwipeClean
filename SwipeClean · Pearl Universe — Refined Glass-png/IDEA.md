@@ -1,0 +1,1 @@
+Quiero que me ayudes a ver que puedo hacer para mejorar la fluidez!! Ademas, amigos que probaron la app me dijeron que se traba en un punto depues de cierto tiempo y que los saca. Quiero implementar mejoras de diseño
