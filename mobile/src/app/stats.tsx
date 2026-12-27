@@ -6,7 +6,9 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Header } from '@/components/ui';
+import { SwipePearl } from '@/components/SwipePearl';
 import { Glass } from '@/components/Glass';
+import { BottomTabs } from '@/components/BottomTabs';
 import { useTheme } from '@/theme/ThemeContext';
 import { getTotalCount } from '@/lib/media';
 import { dayKey, getActivity, getCheckpoint, type Activity } from '@/lib/storage';
@@ -59,8 +61,9 @@ export default function Stats() {
   const revisados = (data?.photo.reviewed ?? 0) + (data?.video.reviewed ?? 0);
 
   return (
-    <SafeAreaView style={styles.flex}>
-      <Header title="Estadísticas" onBack={() => router.back()} />
+    <View style={styles.flex}>
+      <SafeAreaView style={styles.flex}>
+        <Header title="Estadísticas" right={<SwipePearl size={52} mood="tranquila" />} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.tiles}>
@@ -74,13 +77,13 @@ export default function Stats() {
             icon="calendar"
             label="Esta semana"
             value={semana}
-            grad={[Semantic.success, Semantic.successLight]}
+            grad={['#5F7FA8', '#9DB8DE']}
           />
           <Tile
             icon="trash"
             label="En papelera"
             value={trash.length}
-            grad={[Semantic.danger, Semantic.dangerLight]}
+            grad={['#5B2A52', '#B8649F']}
           />
         </View>
 
@@ -104,20 +107,12 @@ export default function Stats() {
                           styles.bar,
                           {
                             height: `${((d.kept + d.trashed) / maxDay) * 100}%`,
-                            backgroundColor: colors.primary + '33',
+                            boxShadow: `0 0 10px rgba(124,156,196,0.45)`,
                           },
                         ]}
                       >
-                        <View
-                          style={[
-                            styles.barFill,
-                            {
-                              flex: d.trashed,
-                              backgroundColor: Semantic.danger,
-                            },
-                          ]}
-                        />
-                        <View style={[styles.barFill, { flex: d.kept, backgroundColor: colors.primary }]} />
+                        <LinearGradient colors={['#D2A6C6', '#8E4A7E']} style={[styles.barFill, { flex: d.trashed || 0, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: d.kept ? 0 : 6, borderBottomRightRadius: d.kept ? 0 : 6 }]} />
+                        <LinearGradient colors={['#9DB8DE', '#5F7FA8']} style={[styles.barFill, { flex: d.kept || 0, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, borderTopLeftRadius: d.trashed ? 0 : 6, borderTopRightRadius: d.trashed ? 0 : 6 }]} />
                       </View>
                     </View>
                     <Text style={[styles.dayLabel, { color: colors.onSurfaceVariant }]}>{d.label}</Text>
@@ -125,8 +120,8 @@ export default function Stats() {
                 ))}
               </View>
               <View style={styles.legend}>
-                <Dot color={colors.primary} label="Conservados" />
-                <Dot color={Semantic.danger} label="A papelera" />
+                <Dot color="#7C9CC4" label="Conservados" />
+                <Dot color="#8E4A7E" label="A papelera" />
               </View>
             </>
           )}
@@ -141,29 +136,29 @@ export default function Stats() {
             label="Fotos"
             reviewed={data?.photo.reviewed ?? 0}
             total={data?.photo.total ?? 0}
-            color={Indigo[600]}
+            grad={['#56152B', '#DA627D']}
           />
           <Progress
             label="Videos"
             reviewed={data?.video.reviewed ?? 0}
             total={data?.video.total ?? 0}
-            color={Semantic.amber}
+            grad={['#5F7FA8', '#9DB8DE']}
           />
         </Card>
-      </ScrollView>
-    </SafeAreaView>
+        </ScrollView>
+
+        <BottomTabs active="stats" />
+      </SafeAreaView>
+    </View>
   );
 }
 
 // Mismo lenguaje visual que las tarjetas del inicio: vidrio con borde claro y
 // una pastilla de degradado con resplandor detrás del ícono.
 function useGlass() {
-  const { isDark } = useTheme();
   return {
     blur: true,
-    intensity: 38,
-    tintColor: isDark ? 'rgba(30,41,59,0.22)' : 'rgba(255,255,255,0.2)',
-    borderColor: isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.9)',
+    intensity: 30,
   } as const;
 }
 
@@ -184,7 +179,7 @@ function Tile({
 }) {
   const { colors } = useTheme();
   return (
-    <Glass style={styles.tile} radius={radius.lg} {...useGlass()}>
+    <Glass style={styles.tile} radius={radius.lg} accentColor={grad[1]} {...useGlass()}>
       <LinearGradient colors={grad} style={[styles.tileIcon, { boxShadow: glow(grad[0]) }]}>
         <Ionicons name={icon} size={18} color="#fff" />
       </LinearGradient>
@@ -207,7 +202,7 @@ function Card({
 }) {
   const { colors } = useTheme();
   return (
-    <Glass style={styles.card} radius={radius.xl} {...useGlass()}>
+    <Glass style={styles.card} radius={radius.xl} accentColor={grad[1]} {...useGlass()}>
       <View style={styles.cardHead}>
         <LinearGradient colors={grad} style={[styles.cardIcon, { boxShadow: glow(grad[0]) }]}>
           <Ionicons name={icon} size={20} color="#fff" />
@@ -224,12 +219,12 @@ function Progress({
   label,
   reviewed,
   total,
-  color,
+  grad,
 }: {
   label: string;
   reviewed: number;
   total: number;
-  color: string;
+  grad: [string, string];
 }) {
   const { colors } = useTheme();
   const pct = total > 0 ? Math.min(1, reviewed / total) : 0;
@@ -241,8 +236,8 @@ function Progress({
           {reviewed} / {total} · {Math.round(pct * 100)}%
         </Text>
       </View>
-      <View style={[styles.track, { backgroundColor: colors.onSurface + '14' }]}>
-        <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: color }]} />
+      <View style={[styles.track, { backgroundColor: colors.onSurface + '18' }]}>
+        <LinearGradient colors={grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${Math.max(pct > 0 ? 6 : 0, pct * 100)}%`, boxShadow: `0 0 8px ${grad[1]}55` }]} />
       </View>
     </View>
   );
@@ -260,7 +255,7 @@ function Dot({ color, label }: { color: string; label: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 20, gap: 14, paddingBottom: 40 },
+  content: { padding: 20, gap: 14, paddingBottom: 120 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, alignItems: 'center', paddingVertical: 16, gap: 3 },
   tileIcon: {
@@ -288,7 +283,7 @@ const styles = StyleSheet.create({
   chart: { flexDirection: 'row', height: 130, gap: 8 },
   col: { flex: 1, alignItems: 'center', gap: 6 },
   barWrap: { flex: 1, width: '100%', justifyContent: 'flex-end' },
-  bar: { width: '100%', borderRadius: 6, overflow: 'hidden', minHeight: 4 },
+  bar: { width: '100%', borderRadius: 6, overflow: 'visible', minHeight: 4 },
   barFill: { width: '100%' },
   dayLabel: { fontSize: 11 },
   legend: { flexDirection: 'row', gap: 16 },
@@ -299,6 +294,6 @@ const styles = StyleSheet.create({
   progressHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   progressLabel: { fontSize: 14, fontWeight: '600' },
   progressValue: { fontSize: 12 },
-  track: { height: 10, borderRadius: 5, overflow: 'hidden' },
+  track: { height: 10, borderRadius: 5, overflow: 'visible' },
   fill: { height: '100%', borderRadius: 5 },
 });

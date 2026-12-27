@@ -11,7 +11,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useTheme } from '@/theme/ThemeContext';
-import { Semantic } from '@/theme/tokens';
 
 // Botón sol/luna con transición de semirrotación fluida.
 export function ThemeToggle({ size = 24 }: { size?: number }) {
@@ -45,7 +44,7 @@ export function ThemeToggle({ size = 24 }: { size?: number }) {
     <Pressable onPress={onPress} hitSlop={14}>
       <Animated.View style={[styles.box, { width: size + 8, height: size + 8 }, wrap]}>
         <Animated.View style={[styles.layer, sun]}>
-          <Ionicons name="sunny" size={size} color={Semantic.amber} />
+          <Ionicons name="sunny" size={size} color="#A53860" />
         </Animated.View>
         <Animated.View style={[styles.layer, moon]}>
           <Ionicons name="moon" size={size} color={colors.primary} />

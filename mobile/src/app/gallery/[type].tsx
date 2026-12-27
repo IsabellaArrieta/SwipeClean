@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { CircleIconButton, PillButton } from '@/components/ui';
 import Thumb from '@/components/Thumb';
+import { SwipePearl } from '@/components/SwipePearl';
 import { FastScrollbar } from '@/components/FastScrollbar';
 import { useTheme } from '@/theme/ThemeContext';
 import {
@@ -217,6 +218,7 @@ export default function Gallery() {
     <SafeAreaView style={styles.flex}>
       <View style={styles.header}>
         <CircleIconButton name="arrow-back" onPress={() => router.back()} />
+        <SwipePearl size={34} mood="tranquila" />
         <Text style={[styles.title, { color: colors.onSurface }]} numberOfLines={1}>
           {title} ({total})
         </Text>
@@ -282,7 +284,10 @@ export default function Gallery() {
               </Text>
             </>
           ) : (
-            <Text style={{ color: colors.onSurfaceVariant }}>No hay elementos pendientes por revisar</Text>
+            <>
+              <SwipePearl size={90} mood="descansa" />
+              <Text style={{ color: colors.onSurfaceVariant, marginTop: 12, textAlign: 'center' }}>No hay elementos pendientes por revisar</Text>
+            </>
           )}
         </View>
       ) : (
@@ -334,7 +339,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 },
-  title: { flex: 1, fontSize: 18, fontWeight: '600' },
+  title: { flex: 1, fontSize: 20, fontFamily: 'Manrope_800ExtraBold', fontWeight: '800', letterSpacing: -0.2 },
   link: { fontSize: 13, fontWeight: '600' },
   demo: { fontSize: 12, textAlign: 'center', paddingBottom: 6, fontWeight: '600' },
   progressRow: { paddingHorizontal: 16, paddingBottom: 6, gap: 4 },

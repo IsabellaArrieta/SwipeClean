@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,8 +9,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { CircleIconButton, PillButton } from '@/components/ui';
 import { SwipeCard, type SwipeCardHandle } from '@/components/SwipeCard';
 import { VideoCard } from '@/components/VideoCard';
+import { SwipePearl } from '@/components/SwipePearl';
 import { useTheme } from '@/theme/ThemeContext';
-import { Indigo, Semantic, radius } from '@/theme/tokens';
+import { Semantic, radius } from '@/theme/tokens';
+import { fonts } from '@/theme/typography';
 import { ensurePermission, isDemoMode, requestOrOpenSettings, type MediaKind } from '@/lib/media';
 import { getPoster } from '@/lib/videoThumb';
 import { VideoPoster } from '@/components/VideoPoster';
@@ -24,6 +26,7 @@ export default function SwipeScreen() {
   const { colors } = useTheme();
 
   const [ready, setReady] = useState(false);
+  const [reaction, setReaction] = useState<'tranquila' | 'celebra' | 'lenguita' | 'preocupada' | 'piensa' | 'sorprendida' | 'risa'>('tranquila');
   const cardRef = useRef<SwipeCardHandle>(null);
   const {
     loading: rawLoading,
@@ -36,10 +39,16 @@ export default function SwipeScreen() {
     loadingMore,
     noPermission,
     load,
-    swipeLeft,
-    swipeRight,
+    swipeLeft: doSwipeLeft,
+    swipeRight: doSwipeRight,
     undo,
   } = useSwipeStore();
+  const react = useCallback((mood: 'celebra' | 'lenguita' | 'preocupada' | 'sorprendida' | 'risa') => {
+    setReaction(mood);
+    setTimeout(() => setReaction('tranquila'), 900);
+  }, []);
+  const swipeRight = useCallback(() => { react('sorprendida'); doSwipeRight(); }, [doSwipeRight, react]);
+  const swipeLeft = useCallback(() => { react('risa'); doSwipeLeft(); }, [doSwipeLeft, react]);
 
   // El store es compartido entre Fotos y Videos. Hasta que no cargue el tipo
   // que toca, la cola todavía es la del otro: si la usáramos, VideoCard se
@@ -132,7 +141,10 @@ export default function SwipeScreen() {
       <SafeAreaView style={styles.flex}>
         <View style={styles.header}>
           <CircleIconButton name="arrow-back" onPress={onBack} />
-          <Text style={[styles.title, { color: colors.onSurface }]}>{label}</Text>
+          <View style={styles.titleRow}>
+            <SwipePearl size={52} mood={loading ? 'piensa' : reaction} />
+            <Text style={[styles.title, { color: colors.onSurface }]}>{label}</Text>
+          </View>
           <CircleIconButton name="images-outline" onPress={() => router.push(`/gallery/${kind}`)} />
           <CircleIconButton name="arrow-undo" onPress={onUndo} disabled={history.length === 0} />
         </View>
@@ -153,32 +165,39 @@ export default function SwipeScreen() {
           </Pressable>
         )}
         {!loading && !noPermission && isDemoMode() && (
-          <Pressable
-            style={styles.demo}
-            onPress={() => {
-              requestOrOpenSettings().then((granted) => {
-                if (granted) reload();
-              });
-            }}
-          >
-            <Ionicons name="images-outline" size={14} color={Semantic.amber} />
-            <Text style={[styles.demoText, { color: Semantic.amber }]}>
-              Modo demo - toca para dar acceso a tu galería
-            </Text>
-          </Pressable>
+          Platform.OS === 'web' ? (
+            <View style={styles.demo}>
+              <Ionicons name="images-outline" size={14} color={Semantic.amber} />
+              <Text style={[styles.demoText, { color: Semantic.amber }]}>Modo demo (web)</Text>
+            </View>
+          ) : (
+            <Pressable
+              style={styles.demo}
+              onPress={() => {
+                requestOrOpenSettings().then((granted) => {
+                  if (granted) reload();
+                });
+              }}
+            >
+              <Ionicons name="images-outline" size={14} color={Semantic.amber} />
+              <Text style={[styles.demoText, { color: Semantic.amber }]}>
+                Modo demo - toca para dar acceso a tu galería
+              </Text>
+            </Pressable>
+          )
         )}
 
         <View style={styles.progressWrap}>
-          <Text style={[styles.progressText, { color: colors.primary }]}>
+          <Text style={[styles.progressText, { color: colors.onSurfaceVariant }]}>
             {loading ? `Cargando ${label.toLowerCase()}…` : `Revisaste ${reviewed} de ${total}`}
           </Text>
-          <View style={[styles.track, { backgroundColor: colors.primary + '1A' }]}>
+          <View style={[styles.track, { backgroundColor: colors.primary + '18' }]}>
             {!loading && (
               <LinearGradient
-                colors={[Indigo[600], Indigo[400]]}
+                colors={['#56152B', '#9DB8DE']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
-                style={[styles.fill, { width: `${progress * 100}%` }]}
+                style={[styles.fill, { width: `${progress * 100}%`, boxShadow: '0 0 8px rgba(218,98,125,0.45)' }]}
               />
             )}
           </View>
@@ -186,16 +205,25 @@ export default function SwipeScreen() {
 
         <View style={styles.cardArea}>
           {loading || waitingMore || (!done && !current) ? (
-            <ActivityIndicator color={colors.primary} />
+            <View style={{ alignItems: 'center', gap: 14 }}>
+              <SwipePearl size={96} mood="piensa" />
+              <Text style={[styles.stateText, { color: colors.onSurfaceVariant }]}>
+                {loading ? `Cargando ${label.toLowerCase()}…` : 'Preparando más…'}
+              </Text>
+            </View>
           ) : done || !current ? (
             noPermission ? (
               <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 24 }}>
-                <Ionicons name="lock-closed-outline" size={28} color={colors.onSurfaceVariant} />
-                <Text style={[styles.title, { color: colors.onSurface, textAlign: 'center' }]}>
-                  Permite acceso a tus {label.toLowerCase()}
+                <SwipePearl size={110} mood="error" />
+                <Text style={[styles.stateTitle, { color: colors.onSurface, textAlign: 'center' }]}>
+                  Permiso pendiente
+                </Text>
+                <Text style={[styles.stateText, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
+                  Permite acceso a tus {label.toLowerCase()} para revisarlos.
                 </Text>
                 <PillButton
                   label="Permitir acceso"
+                  variant="primary"
                   onPress={() => {
                     requestOrOpenSettings().then((granted) => {
                       if (granted) reload();
@@ -204,11 +232,17 @@ export default function SwipeScreen() {
                 />
               </View>
             ) : (
-            <Text style={[styles.title, { color: colors.onSurface, textAlign: 'center' }]}>
-              {total === 0
-                ? `No hay ${label.toLowerCase()} para revisar`
-                : `¡Terminaste! No quedan ${label.toLowerCase()} por revisar`}
-            </Text>
+              <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 24 }}>
+                <SwipePearl size={110} mood={total === 0 ? 'descansa' : 'celebra'} />
+                <Text style={[styles.stateTitle, { color: colors.onSurface, textAlign: 'center' }]}>
+                  {total === 0 ? `No hay ${label.toLowerCase()}` : 'Todo limpio'}
+                </Text>
+                <Text style={[styles.stateText, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
+                  {total === 0
+                    ? `No encontramos ${label.toLowerCase()} para revisar.`
+                    : `Revisaste ${reviewed} ${label.toLowerCase()}. Tu galería quedó más ligera.`}
+                </Text>
+              </View>
             )
           ) : (
             <SwipeCard
@@ -247,7 +281,7 @@ export default function SwipeScreen() {
             />
             <PillButton
               label="✓  Se queda"
-              variant="primary"
+              variant="keep"
               onPress={() => cardRef.current?.swipe(1)}
               style={styles.actionBtn}
             />
@@ -286,7 +320,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center', padding: 24 },
   header: { height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 8 },
-  title: { flex: 1, fontSize: 18, fontWeight: '600' },
+  titleRow: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  title: { fontSize: 24, fontFamily: fonts.extrabold, fontWeight: '800', letterSpacing: -0.3 },
   demo: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -295,14 +330,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 8,
   },
-  demoText: { fontSize: 12, fontWeight: '600' },
+  demoText: { fontSize: 12, fontFamily: fonts.semibold, fontWeight: '600' },
   progressWrap: { paddingHorizontal: 20, paddingVertical: 12, gap: 10 },
-  progressText: { fontSize: 13, fontWeight: '700' },
-  track: { height: 4, borderRadius: radius.pill, overflow: 'hidden' },
+  progressText: { fontSize: 12, fontFamily: fonts.semibold, fontWeight: '600' },
+  track: { height: 4, borderRadius: radius.pill, overflow: 'visible' },
   fill: { height: 4, borderRadius: radius.pill },
   cardArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 16 },
   media: { flex: 1, width: '100%' },
   blurBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  stateTitle: { fontSize: 32, fontFamily: fonts.display, fontWeight: '400', lineHeight: 38 },
+  stateText: { fontSize: 14, fontFamily: fonts.regular, lineHeight: 20 },
   dateChip: {
     alignSelf: 'center',
     flexDirection: 'row',
@@ -313,7 +350,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     marginBottom: 12,
   },
-  dateText: { fontSize: 12, fontWeight: '600' },
+  dateText: { fontSize: 12, fontFamily: fonts.medium, fontWeight: '500' },
   actions: { flexDirection: 'row', gap: 14, paddingHorizontal: 24, paddingBottom: 16 },
   actionBtn: { flex: 1, height: 52, borderRadius: radius.xl },
 });

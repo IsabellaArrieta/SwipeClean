@@ -1,31 +1,77 @@
-// Paleta índigo + acentos semánticos. Portado de ui/theme/Color.kt del proyecto Android.
+// Paleta Snow + THIS: perla fria, berry wine, oliva cristal y champagne.
 
-export const Indigo = {
-  50: '#EEF0FE',
-  100: '#D9DCFC',
-  200: '#C7CBFB',
-  400: '#818CF8',
-  600: '#6366F1',
-  800: '#4338CA',
-  900: '#2E2A8F',
+export const Snow = {
+  white: '#FFF9FB',
+  pink: '#FAE0E9',
+  blue: '#DEEAF8',
+  mist: '#F6F8FC',
 };
 
-// Rosas para la tarjeta de créditos (paleta aparte del índigo principal).
+export const Berry = {
+  ink: '#56152B',
+  cocoa: '#502A27',
+  dusty: '#AC6A75',
+  glass: '#5E292B',
+  wine: '#985357',
+  deep: '#2A0B18',
+};
+
+export const Olive = {
+  400: '#A39F63',
+  500: '#7A7634',
+  600: '#5D4E24',
+};
+
+export const Periwinkle = {
+  100: '#EDF3FA',
+  200: '#DEEAF8',
+  400: '#9DB8DE',
+  500: '#7C9CC4',
+  600: '#5F7FA8',
+};
+
+export const Champagne = {
+  100: '#F6EEE6',
+  200: '#E2CBB7',
+  300: '#CFB29A',
+};
+
+export const Plum = {
+  100: '#F3E8F1',
+  300: '#D2A6C6',
+  400: '#B8649F',
+  500: '#8E4A7E',
+  600: '#6E2F60',
+  700: '#5B2A52',
+};
+
+// Compat: nombres legacy remapeados a Snow+THIS para no romper imports.
+export const Indigo = {
+  50: '#FFF7FA',
+  100: '#FBE9EE',
+  200: '#F3D2DF',
+  400: '#AC6A75',
+  600: '#56152B',
+  800: '#3D1022',
+  900: '#2A0B18',
+};
+
+// Rosas nieve (fondos suaves / acentos delicados).
 export const Rose = {
-  400: '#ffcdd4',
-  500: '#fdb4bf',
-  600: '#f99aaa',
-  700: '#f1889b',
-  800: '#e57d90',
+  400: '#FAE0E9',
+  500: '#F3D7E1',
+  600: '#EBC6D3',
+  700: '#D89DB2',
+  800: '#C9859B',
 };
 
 export const Semantic = {
-  success: '#10B981',
-  successLight: '#34D399',
-  danger: '#F43F5E',
-  dangerLight: '#FB7185',
-  amber: '#F59E0B',
-  amberLight: '#FBBF24',
+  success: '#5F7FA8',
+  successLight: '#9DB8DE',
+  danger: '#8C2742',
+  dangerLight: '#AC6A75',
+  amber: '#C48A9A',
+  amberLight: '#E2CBB7',
 };
 
 export type Scheme = {
@@ -33,6 +79,7 @@ export type Scheme = {
   primaryLight: string;
   onPrimary: string;
   background: string;
+  backgroundMid: string;
   backgroundEnd: string;
   surface: string;
   onSurface: string;
@@ -43,25 +90,27 @@ export type Scheme = {
 export const light: Scheme = {
   primary: Indigo[600],
   primaryLight: Indigo[400],
-  onPrimary: '#FFFFFF',
-  background: '#F8FAFC',
-  backgroundEnd: '#F0F4FF',
-  surface: '#FFFFFF',
-  onSurface: '#0F172A',
-  onSurfaceVariant: '#475569',
-  border: 'rgba(99,102,241,0.12)',
+  onPrimary: '#FFF7FA',
+  background: '#FFE9F1',
+  backgroundMid: '#F5CADD',
+  backgroundEnd: '#DCE9FA',
+  surface: '#FFF8FA',
+  onSurface: '#2F1A0F',
+  onSurfaceVariant: '#5A4450',
+  border: 'rgba(86,21,43,0.12)',
 };
 
 export const dark: Scheme = {
-  primary: Indigo[400],
-  primaryLight: Indigo[200],
-  onPrimary: Indigo[900],
-  background: '#0B0F19',
-  backgroundEnd: '#111827',
-  surface: '#1E293B',
-  onSurface: '#F1F5F9',
-  onSurfaceVariant: '#94A3B8',
-  border: 'rgba(129,140,248,0.15)',
+  primary: '#E2CBB7',
+  primaryLight: '#CFB29A',
+  onPrimary: '#2A0B18',
+  background: '#2A0B1B',
+  backgroundMid: '#3A1026',
+  backgroundEnd: '#220A16',
+  surface: '#3A1828',
+  onSurface: '#FFF5F8',
+  onSurfaceVariant: '#E8D3C4',
+  border: 'rgba(255,220,232,0.20)',
 };
 
-export const radius = { sm: 8, md: 12, lg: 18, xl: 24, pill: 999 };
+export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 };

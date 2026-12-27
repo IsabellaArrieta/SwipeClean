@@ -4,7 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '@/theme/ThemeContext';
 import { Glass } from '@/components/Glass';
-import { Semantic, Indigo, radius } from '@/theme/tokens';
+import { Periwinkle, Semantic, Snow, Indigo, radius } from '@/theme/tokens';
+import { fonts } from '@/theme/typography';
 
 export function CircleIconButton({
   name,
@@ -55,7 +56,7 @@ export function Header({
   );
 }
 
-type Variant = 'primary' | 'secondary' | 'danger';
+type Variant = 'primary' | 'secondary' | 'danger' | 'keep';
 
 export function PillButton({
   label,
@@ -73,27 +74,38 @@ export function PillButton({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
-  const filled = variant === 'primary' || variant === 'danger';
-  const fg = filled ? '#fff' : colors.primary;
+  const filled = variant !== 'secondary';
+  const fg =
+    variant === 'primary'
+      ? colors.onPrimary
+      : variant === 'danger' || variant === 'keep'
+        ? Snow.white
+        : colors.primary;
   const opacity = disabled ? 0.4 : 1;
   const content = (
     <>
       {icon && <Ionicons name={icon} size={14} color={fg} style={{ marginRight: 6 }} />}
-      <Text style={{ color: fg, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: fg, fontFamily: fonts.bold, fontWeight: '700', fontSize: 13 }}>{label}</Text>
     </>
   );
 
-  // Los rellenos van casi sólidos para que el botón se lea encendido; el
-  // secundario se queda translúcido pero con algo más de cuerpo.
-  const tint = filled
-    ? (variant === 'primary' ? colors.primary : Semantic.danger) + 'F2'
-    : colors.primary + '26';
+  const tint =
+    variant === 'primary'
+      ? colors.primary + 'F2'
+      : variant === 'danger'
+        ? Semantic.danger + 'F2'
+        : variant === 'keep'
+          ? Periwinkle[600] + 'F2'
+          : colors.primary + '26';
 
-  const glowColor = filled
-    ? variant === 'primary'
+  const glowColor =
+    variant === 'primary'
       ? colors.primary
-      : Semantic.danger
-    : colors.primary;
+      : variant === 'danger'
+        ? Semantic.danger
+        : variant === 'keep'
+          ? Periwinkle[500]
+          : colors.primary + '66';
 
   return (
     <Pressable onPress={onPress} disabled={disabled} style={[{ opacity }, style]}>
@@ -104,7 +116,7 @@ export function PillButton({
         borderColor={glowColor}
         style={[
           styles.pill,
-          !disabled && { boxShadow: `0 0 22px ${glowColor}${filled ? '80' : '4D'}` },
+          !disabled && filled && { boxShadow: `0 6px 18px ${glowColor}55` },
         ]}
       >
         {content}
@@ -121,7 +133,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 12,
   },
-  title: { flex: 1, fontSize: 18, fontWeight: '600' },
+  title: { flex: 1, fontSize: 18, fontFamily: fonts.bold, fontWeight: '700' },
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   circleBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   pill: {

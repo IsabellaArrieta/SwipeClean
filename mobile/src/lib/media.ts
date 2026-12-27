@@ -155,6 +155,7 @@ const GRANULAR = ['photo', 'video'] as const;
 const ok = (r: MediaLibrary.PermissionResponse) => r.granted || r.accessPrivileges === 'limited';
 
 export async function ensurePermission(): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
   try {
     const current = await MediaLibrary.getPermissionsAsync(false, [...GRANULAR]);
     if (ok(current)) return true;
@@ -170,6 +171,7 @@ export async function ensurePermission(): Promise<boolean> {
 }
 
 export async function requestOrOpenSettings(): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
   try {
     const res = await MediaLibrary.requestPermissionsAsync(false, [...GRANULAR]);
     if (ok(res)) return true;

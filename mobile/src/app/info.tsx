@@ -8,8 +8,10 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Header } from '@/components/ui';
+import { SwipePearl } from '@/components/SwipePearl';
 import { Glass } from '@/components/Glass';
 import { BeatingHeart } from '@/components/BeatingHeart';
+import { BottomTabs } from '@/components/BottomTabs';
 import { useTheme } from '@/theme/ThemeContext';
 import { getCheckpoint } from '@/lib/storage';
 import { BLOB_GLOW } from '@/components/blobAsset';
@@ -53,7 +55,7 @@ export default function Info() {
 
   // Velo rosa sobre el desenfoque real del fondo.
   const veil = isDark ? 'rgba(241,136,155,0.09)' : 'rgba(253,180,191,0.22)';
-  const glassBorder = isDark ? 'rgba(255,205,212,0.22)' : 'rgba(255,255,255,0.7)';
+  const glassBorder = isDark ? 'rgba(255,205,212,0.22)' : 'rgba(165,56,96,0.18)';
   const rose = isDark ? Rose[400] : Rose[800];
   const roseSoft = isDark ? 'rgba(255,205,212,0.72)' : 'rgba(229,125,144,0.85)';
 
@@ -62,7 +64,7 @@ export default function Info() {
   return (
     <View style={styles.flex}>
       <SafeAreaView style={styles.flex}>
-        <Header title="Info" onBack={() => router.back()} />
+        <Header title="Info" right={<SwipePearl size={52} mood="tranquila" />} />
 
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.glassWrap}>
@@ -76,20 +78,7 @@ export default function Info() {
               pointerEvents="none"
             />
 
-            <Glass style={styles.glass} tintColor={veil} borderColor={glassBorder} intensity={0}>
-              {/* Brillo diagonal: un velo de color plano se ve como un cuadro
-                  pintado, el degradado es lo que lo hace parecer vidrio. */}
-              <LinearGradient
-                colors={
-                  isDark
-                    ? ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.02)', 'rgba(241,136,155,0.1)']
-                    : ['rgba(255,255,255,0.72)', 'rgba(255,255,255,0.18)', 'rgba(253,180,191,0.3)']
-                }
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-                pointerEvents="none"
-              />
+            <Glass style={styles.glass} tintColor={veil} accentColor={isDark ? '#E2CBB7' : '#DA627D'} intensity={20}>
               <View style={styles.madeRow}>
                 <Text style={[styles.made, { color: rose }]}>Made with</Text>
                 <BeatingHeart size={18} color={Rose[700]} />
@@ -168,8 +157,10 @@ export default function Info() {
             <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
           </Pressable>
 
-          <Text style={[styles.version, { color: colors.onSurfaceVariant }]}>SwipeClean 1.0.0</Text>
+          <Text style={[styles.version, { color: colors.onSurfaceVariant }]}>SwipeClean {Constants.expoConfig?.version ?? '2.0.0'}</Text>
         </ScrollView>
+
+        <BottomTabs active="info" />
       </SafeAreaView>
     </View>
   );
@@ -177,7 +168,7 @@ export default function Info() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 24, gap: 18 },
+  content: { padding: 24, gap: 18, paddingBottom: 120 },
   glassWrap: { position: 'relative' },
   halo: { position: 'absolute', left: -20, right: -20, top: -14, bottom: -24 },
   glass: { padding: 22, gap: 10 },
