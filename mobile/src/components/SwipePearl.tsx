@@ -5,7 +5,6 @@ import Animated, {
   Easing,
   interpolate,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -22,11 +21,13 @@ export function SwipePearl({
   mood = 'tranquila',
   style,
   onPress,
+  chewing = false,
 }: {
   size?: number;
   mood?: Mood;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  chewing?: boolean;
 }) {
   const [poked, setPoked] = useState(false);
   const shownMood: Mood = poked ? 'lenguita' : mood;
@@ -36,26 +37,22 @@ export function SwipePearl({
     setTimeout(() => setPoked(false), 900);
   };
   const { isDark } = useTheme();
-  const reduceMotion = useReducedMotion();
   const float = useSharedValue(0);
   const blink = useSharedValue(1);
+  const chew = useSharedValue(0);
 
   useEffect(() => {
-    if (reduceMotion) {
-      float.value = 0.5;
-      return;
-    }
     float.value = 0;
     float.value = withRepeat(
       withTiming(1, { duration: 2000, easing: Easing.inOut(Easing.sin) }),
       -1,
       true,
     );
-  }, [float, reduceMotion]);
+  }, [float]);
 
   useEffect(() => {
-    if (reduceMotion || shownMood === 'descansa') {
-      blink.value = shownMood === 'descansa' ? 0.08 : 1;
+    if (shownMood === 'descansa') {
+      blink.value = 0.08;
       return;
     }
     blink.value = 1;
@@ -69,14 +66,38 @@ export function SwipePearl({
       -1,
       false,
     );
-  }, [blink, shownMood, reduceMotion]);
+  }, [blink, shownMood]);
+
+  useEffect(() => {
+    if (!chewing) { chew.value = withTiming(0, { duration: 120 }); return; }
+    chew.value = 0;
+    chew.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 110, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 110, easing: Easing.in(Easing.quad) }),
+      ),
+      4,
+      false,
+    );
+  }, [chewing, chew]);
 
   const wrapStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(float.value, [0, 1], [size * 0.04, -size * 0.04]) }],
+    transform: [
+      { translateY: interpolate(float.value, [0, 1], [size * 0.04, -size * 0.04]) + interpolate(chew.value, [0, 1], [0, -size * 0.03]) },
+      { scaleX: interpolate(chew.value, [0, 1], [1, 1.06]) },
+      { scaleY: interpolate(chew.value, [0, 1], [1, 0.92]) },
+    ],
   }));
 
   const eyeStyle = useAnimatedStyle(() => ({
     transform: [{ scaleY: blink.value }],
+  }));
+
+  const mouthChewStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scaleY: interpolate(chew.value, [0, 1], [0.35, 1]) },
+      { scaleX: interpolate(chew.value, [0, 1], [1, 1.15]) },
+    ],
   }));
 
   const r = size / 2;
@@ -156,8 +177,12 @@ export function SwipePearl({
             <View style={{ position: 'absolute', top: mouthTop, left: (size - mouthW) / 2, width: mouthW, height: mouthH, borderRadius: mouthW, borderWidth: 2, borderColor: eyeColor, backgroundColor: 'rgba(232,140,165,0.25)' }} />
           )}
 
-          {shownMood === 'risa' && (
+          {shownMood === 'risa' && !chewing && (
             <View style={{ position: 'absolute', top: mouthTop - 1, left: (size - mouthW) / 2, width: mouthW, height: mouthH, borderBottomLeftRadius: mouthW, borderBottomRightRadius: mouthW, borderWidth: 2, borderTopWidth: 0, borderColor: eyeColor, backgroundColor: 'rgba(232,140,165,0.25)' }} />
+          )}
+
+          {chewing && (
+            <Animated.View style={[{ position: 'absolute', top: mouthTop - size * 0.01, left: (size - mouthW * 1.1) / 2, width: mouthW * 1.1, height: mouthH * 1.35, borderRadius: mouthW, borderWidth: 2, borderColor: eyeColor, backgroundColor: 'rgba(232,140,165,0.35)' }, mouthChewStyle]} />
           )}
 
           {shownMood !== 'descansa' && shownMood !== 'lenguita' && shownMood !== 'sorprendida' && shownMood !== 'risa' && (

@@ -14,6 +14,7 @@ import { getTotalCount } from '@/lib/media';
 import { dayKey, getActivity, getCheckpoint, type Activity } from '@/lib/storage';
 import { useTrashStore } from '@/store/useTrashStore';
 import { Indigo, Semantic, radius } from '@/theme/tokens';
+import { fonts } from '@/theme/typography';
 
 const DIAS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
@@ -58,6 +59,7 @@ export default function Stats() {
   });
   const maxDay = Math.max(1, ...days.map((d) => d.kept + d.trashed));
   const semana = days.reduce((n, d) => n + d.kept + d.trashed, 0);
+  const weekTrashed = days.reduce((n, d) => n + d.trashed, 0);
   const revisados = (data?.photo.reviewed ?? 0) + (data?.video.reviewed ?? 0);
 
   return (
@@ -90,7 +92,8 @@ export default function Stats() {
         <Card
           icon="bar-chart"
           grad={[Indigo[600], Indigo[400]]}
-          title="Actividad de los últimos 7 días"
+          title="Esta semana"
+          right={`${weekTrashed} borrados`}
         >
           {semana === 0 ? (
             <Text style={[styles.empty, { color: colors.onSurfaceVariant }]}>
@@ -193,11 +196,13 @@ function Card({
   icon,
   grad,
   title,
+  right,
   children,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   grad: [string, string];
   title: string;
+  right?: string;
   children: React.ReactNode;
 }) {
   const { colors } = useTheme();
@@ -207,7 +212,8 @@ function Card({
         <LinearGradient colors={grad} style={[styles.cardIcon, { boxShadow: glow(grad[0]) }]}>
           <Ionicons name={icon} size={20} color="#fff" />
         </LinearGradient>
-        <Text style={[styles.cardTitle, { color: colors.onSurface }]}>{title}</Text>
+        <Text style={[styles.cardTitle, { color: colors.onSurface, flex: 1 }]}>{title}</Text>
+        {right ? <Text style={[styles.weekPill, { color: colors.onSurfaceVariant }]}>{right}</Text> : null}
       </View>
       <View style={[styles.divider, { backgroundColor: colors.onSurface + '14' }]} />
       {children}
@@ -277,7 +283,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardTitle: { flex: 1, fontSize: 15, fontWeight: '700' },
+  cardTitle: { flex: 1, fontSize: 15, fontFamily: fonts.extrabold, fontWeight: '700' },
+  weekPill: { fontSize: 13, fontFamily: fonts.semibold },
   divider: { height: 1, marginTop: -4 },
   empty: { fontSize: 13, lineHeight: 18 },
   chart: { flexDirection: 'row', height: 130, gap: 8 },

@@ -173,7 +173,7 @@ export default function Home() {
           <Pressable onPress={() => router.push('/trash')} style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
             <Glass
               style={styles.trashRow}
-              radius={radius.lg}
+              radius={radius.xl}
               intensity={0}
               tintColor={isDark ? 'rgba(142,74,126,0.20)' : 'rgba(228,190,218,0.46)'}
               accentColor="#B8649F"
@@ -186,6 +186,25 @@ export default function Home() {
                 <Text style={[styles.trashSub, { color: colors.onSurfaceVariant }]}>
                   {items.length} {items.length === 1 ? 'elemento esperando' : 'elementos esperando'}
                 </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+            </Glass>
+          </Pressable>
+
+          <Pressable onPress={() => router.push('/feed')} style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
+            <Glass
+              style={styles.trashRow}
+              radius={radius.xl}
+              intensity={0}
+              tintColor={isDark ? 'rgba(86,21,43,0.22)' : 'rgba(250,224,233,0.52)'}
+              accentColor="#DA627D"
+            >
+              <LinearGradient colors={['#56152B', '#DA627D']} style={styles.trashIcon}>
+                <Ionicons name="sparkles-outline" size={20} color="#FFF9FB" />
+              </LinearGradient>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.trashTitle, { color: colors.onSurface }]}>¿No te decides?</Text>
+                <Text style={[styles.trashSub, { color: colors.onSurfaceVariant }]}>Dale una foto random a Pearl</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
             </Glass>
@@ -259,7 +278,7 @@ const styles = StyleSheet.create({
   heroCopy: { flex: 1, gap: 6 },
   heroKicker: { fontSize: 13, fontFamily: fonts.medium },
   heroNumber: { fontSize: 40, fontFamily: fonts.extrabold, fontWeight: '800', lineHeight: 44, letterSpacing: -0.5 },
-  heroTitle: { fontSize: 30, fontFamily: fonts.extraBold, lineHeight: 34, letterSpacing: -0.3 },
+  heroTitle: { fontSize: 30, fontFamily: fonts.extrabold, lineHeight: 34, letterSpacing: -0.3 },
   heroSub: { fontSize: 13, fontFamily: fonts.regular, lineHeight: 19 },
   cta: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999 },
   ctaText: { fontSize: 13, fontFamily: fonts.bold, fontWeight: '700' },
